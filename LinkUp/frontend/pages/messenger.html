@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LinkUp Messenger</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/homepage.css">
+  <link rel="stylesheet" href="css/messenger.css">
+</head>
+<body class="messenger-body">
+  <header class="page-topbar">
+    <a class="messenger-brand" href="homepage.html" aria-label="LinkUp home">
+      <img src="../Assets/LOGO.png" alt="LinkUp logo">
+      <span>LinkUp</span>
+    </a>
+    <button class="theme-toggle messenger-theme" id="themeToggle" type="button" aria-label="Light theme selected">
+      <span class="theme-icon" aria-hidden="true">☀</span>
+      <span class="theme-text">Light theme</span>
+    </button>
+  </header>
+
+  <main class="messenger-dashboard">
+    <div class="dashboard-columns">
+  <aside class="profile-sidebar">
+
+    <div class="profile-card">
+      <div class="avatar avatar-current">AJ<span class="online-dot"></span></div>
+      <div>
+        <strong>Alex Johnson</strong>
+        <span>Available</span>
+      </div>
+    </div>
+
+    <nav class="primary-nav" aria-label="Messenger navigation">
+      <button class="nav-item active" type="button" data-section="Chats"><img class="nav-icon" src="../Assets/comment.png" alt="">Chats <b class="nav-badge unread-counter" id="chatUnreadCount" aria-label="2 unread messages">2</b></button>
+      <button class="nav-item" type="button" data-section="Groups"><img class="nav-icon" src="../Assets/people.png" alt="">Groups <b class="nav-badge unread-counter" id="groupUnreadCount" aria-label="1 unread message">1</b></button>
+      <button class="nav-item" type="button" data-section="Friend Requests"><img class="nav-icon" src="../Assets/interview.png" alt="">Friend Requests <b class="nav-badge">3</b></button>
+    </nav>
+
+    <button class="logout-button" id="logoutButton" type="button">↪ Log out</button>
+  </aside>
+
+  <aside class="conversation-sidebar">
+    <header class="conversation-header">
+      <h1 id="sectionTitle">Chats</h1>
+      <button class="icon-button" id="newConversation" type="button" aria-label="New conversation">＋</button>
+    </header>
+
+    <label class="search-box">
+      <span aria-hidden="true">⌕</span>
+      <input id="conversationSearch" type="search" placeholder="Search conversations" aria-label="Search conversations">
+    </label>
+
+    <div class="filter-tabs" role="tablist" aria-label="Conversation views">
+      <button class="filter-tab active" type="button" role="tab" aria-selected="true" data-filter="chats">Chats</button>
+      <button class="filter-tab" type="button" role="tab" aria-selected="false" data-filter="groups">Groups</button>
+      <button class="filter-tab" type="button" role="tab" aria-selected="false" data-filter="unread">Unread</button>
+      <button class="filter-tab" type="button" role="tab" aria-selected="false" data-filter="archive">Archive</button>
+    </div>
+
+    <div class="conversation-list" id="conversationList">
+      <button class="conversation-card active" type="button" data-name="Maya Chen" data-unread="2">
+        <span class="avatar maya">MC</span>
+        <span class="conversation-copy">
+          <span class="conversation-name">Maya Chen <time>10:42 AM</time></span>
+          <span class="conversation-preview">That sounds good to me!</span>
+        </span>
+        <span class="unread-badge" aria-label="2 unread messages">2</span>
+      </button>
+
+      <button class="conversation-card" type="button" data-name="Design Team" data-kind="group" data-unread="1">
+        <span class="avatar group-avatar">DT</span>
+        <span class="conversation-copy">
+          <span class="conversation-name">Design Team <time>9:18 AM</time></span>
+          <span class="conversation-preview">Leo: Uploaded the new screens</span>
+        </span>
+        <span class="unread-badge" aria-label="1 unread message">1</span>
+      </button>
+
+      <button class="conversation-card" type="button" data-name="Noah Williams">
+        <span class="avatar noah">NW</span>
+        <span class="conversation-copy">
+          <span class="conversation-name">Noah Williams <time>Yesterday</time></span>
+          <span class="conversation-preview">🎙 Voice message · 0:24</span>
+        </span>
+      </button>
+
+      <button class="conversation-card" type="button" data-name="Weekend Plans" data-kind="group">
+        <span class="avatar group-avatar purple">WP</span>
+        <span class="conversation-copy">
+          <span class="conversation-name">Weekend Plans <time>Mon</time></span>
+          <span class="conversation-preview">Mia: Saturday works for me</span>
+        </span>
+      </button>
+      <p class="empty-state" id="emptySearchState" hidden>No conversations found.</p>
+    </div>
+  </aside>
+
+  <section class="active-chat" aria-label="Active conversation">
+    <header class="chat-header">
+      <button class="back-button" id="backButton" type="button" aria-label="Back to conversations">←</button>
+      <span class="avatar maya">MC</span>
+      <div class="chat-person">
+        <strong>Maya Chen</strong>
+        <span><i></i> Online</span>
+      </div>
+      <button class="chat-menu" type="button" aria-label="Conversation menu">⋯</button>
+    </header>
+
+    <div class="message-area" id="messageArea">
+      <div class="date-separator"><span>Today</span></div>
+
+      <article class="message-row incoming">
+        <div class="message-content">
+          <div class="message-bubble">Hey! Did you get a chance to look at the latest updates?</div>
+          <time>10:38 AM</time>
+        </div>
+      </article>
+
+      <article class="message-row outgoing">
+        <div class="message-content">
+          <div class="message-bubble">Yes! The new layout looks really clean. I especially like the softer blue tones.</div>
+          <time>10:40 AM <span>✓✓</span></time>
+        </div>
+      </article>
+
+      <article class="message-row incoming">
+        <div class="message-content">
+          <div class="message-bubble">That sounds good to me!</div>
+          <time>10:42 AM</time>
+        </div>
+      </article>
+    </div>
+
+    <form class="composer" id="composer">
+      <button class="composer-button emoji-button" type="button" aria-label="Add emoji"><img src="../Assets/happy-face.png" alt=""></button>
+      <textarea id="messageInput" rows="1" placeholder="Write a message..." aria-label="Message"></textarea>
+      <button class="composer-button microphone" type="button" aria-label="Record voice message"><img src="../Assets/microphone.png" alt=""></button>
+      <button class="send-button" type="submit" aria-label="Send message"><img src="../Assets/paper-plane.png" alt=""></button>
+    </form>
+  </section>
+    </div>
+  </main>
+
+  <script src="js/messenger.js"></script>
+</body>
+</html>
