@@ -45,7 +45,8 @@
             <button class="password-toggle" type="button" aria-label="Show password" data-password-target="loginPassword">Show</button>
           </div>
 
-          <button class="primary-button" type="submit" onclick="window.location.href='messenger.html'">Sign in</button>
+          <button class="primary-button" type="submit">Sign in</button>
+          <p id="loginFeedback" role="status" aria-live="polite"></p>
           <p class="auth-switch">Don't have an account? <button type="button" data-switch-tab="register">Sign up</button></p>
         </form>
 
@@ -53,15 +54,18 @@
           <h1>Create account</h1>
 
           <label for="registerUsername">Username</label>
-          <input id="registerUsername" name="username" type="text" autocomplete="username" placeholder="Enter username" required>
+          <input id="registerUsername" name="username" type="text" autocomplete="username" placeholder="Enter username" minlength="3" maxlength="30" aria-describedby="usernameHelp" required>
+          <p id="usernameHelp">3–30 characters: letters, numbers, underscore, dot or hyphen.</p>
 
           <label for="registerPassword">Password</label>
           <div class="password-field">
-            <input id="registerPassword" name="password" type="password" autocomplete="new-password" required>
+            <input id="registerPassword" name="password" type="password" autocomplete="new-password" maxlength="256" aria-describedby="passwordHelp" required>
             <button class="password-toggle" type="button" aria-label="Show password" data-password-target="registerPassword">Show</button>
           </div>
 
-          <button class="primary-button" type="submit" onclick="window.location.href='messenger.html'">Sign up</button>
+          <p id="passwordHelp">Use a password or passphrase of 15–128 characters. Spaces are allowed.</p>
+          <button class="primary-button" id="registerSubmit" type="submit">Sign up</button>
+          <p id="registerFeedback" role="status" aria-live="polite"></p>
           <p class="auth-switch">Already have an account? <button type="button" data-switch-tab="login">Sign in</button></p>
         </form>
       </div>
@@ -96,5 +100,6 @@
   </main>
 
   <script src="js/homepage.js"></script>
+  <script src="js/registration.js"></script>
 </body>
 </html>

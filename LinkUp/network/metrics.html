@@ -11,7 +11,10 @@ async function refresh() {
     const metrics = await requestJson('/api/metrics');
     document.getElementById('metrics').textContent = JSON.stringify(metrics, null, 2);
     document.getElementById('status').textContent = 'Live - updated ' + new Date().toLocaleTimeString();
-  } catch { document.getElementById('status').textContent = 'Server unavailable; retrying...'; }
+  } catch (error) {
+    if (error.code === 'AUTH_ERROR') { location.assign('/signin'); return; }
+    document.getElementById('status').textContent = 'Server unavailable; retrying...';
+  }
   setTimeout(refresh, 1000);
 }
 refresh();

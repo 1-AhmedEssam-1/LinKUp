@@ -1,0 +1,23 @@
+{
+  "name": "linkup",
+  "version": "1.0.0",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "test": "node --experimental-vm-modules --test tests/backend.test.js tests/network.test.js tests/network-browser.test.js tests/migration.test.js tests/frontend.test.js tests/friends.test.js",
+    "start": "node network/server.js",
+    "test:network": "node --test tests/network.test.js",
+    "test:backend": "node --test tests/backend.test.js",
+    "test:frontend": "playwright test",
+    "test:network-browser": "node --experimental-vm-modules --test tests/network-browser.test.js",
+    "import:sqlite": "node backend/import-sqlite.js"
+  },
+  "dependencies": {
+    "pg": "^8.23.1",
+    "ws": "^8.23.1"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.2",
+    "@playwright/test": "^1.65.2"
+  }
+}

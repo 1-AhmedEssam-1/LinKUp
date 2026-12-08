@@ -1,0 +1,30 @@
+﻿const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs/promises');
+const os = require('node:os');
+const path = require('node:path');
+const { DatabaseSync } = require('node:sqlite');
+const { randomUUID } = require('node:crypto');
+const { createTestDatabase } = require('./database-helper.cjs');
+const { hashPassword, verifyPassword } = require('../backend/auth');
+const { importSqlite } = require('../backend/import-sqlite');
+
+test('legacy SQLite signup import preserves password hashes and is repeatable', async t => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'linkup-import-'));
+  assert.ok(path.resolve(directory).startsWith(path.resolve(os.tmpdir()) + path.sep));
+  const filename = path.join(directory, 'legacy.sqlite');
+  const db = await createTestDatabase();
+  t.after(async () => { await db.end(); await fs.rm(directory, { recursive: true, force: true }); });
+  const source = new DatabaseSync(filename);
+  const hash = await hashPassword('preserved private passphrase');
+  const id = randomUUID();
+  source.exec('CREATE TABLE users(id TEXT, username TEXT, username_key TEXT, password_hash TEXT, created_at TEXT)');
+  source.prepare('INSERT INTO users VALUES (?, ?, ?, ?, ?)').run(id, 'Ahmed', 'ahmed', hash, new Date().toISOString());
+  source.close();
+  const original = await fs.readFile(filename);
+  assert.deepEqual(await importSqlite(db, filename), { imported: 1, skipped: 0 });
+  assert.deepEqual(await importSqlite(db, filename), { imported: 0, skipped: 1 });
+  const row = (await db.query('SELECT * FROM users WHERE id = $1', [id])).rows[0];
+  assert.equal(row.password_hash, hash); assert.ok(await verifyPassword('preserved private passphrase', row.password_hash));
+  assert.deepEqual(await fs.readFile(filename), original);
+});

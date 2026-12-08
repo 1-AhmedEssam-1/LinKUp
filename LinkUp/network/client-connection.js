@@ -18,7 +18,7 @@ export function connectToServer(callbacks = {}) {
       const timeout = setTimeout(() => current.close(), 6000);
       let welcomed = false;
       current.addEventListener('open', () => {
-        current.send(JSON.stringify({ type: 'resume', token: state.session?.token, after: state.after }));
+        current.send(JSON.stringify({ type: 'resume', after: state.after }));
       });
       current.addEventListener('message', event => {
         if (current !== socket || stopped) return;
@@ -27,7 +27,7 @@ export function connectToServer(callbacks = {}) {
           const packet = JSON.parse(event.data);
           if (packet.type === 'welcome') {
             clearTimeout(timeout);
-            state.save({ clientId: packet.clientId, token: packet.token });
+            state.save({ clientId: packet.clientId, user: packet.user });
             connected = welcomed = true;
             state.notify('onOpen');
             resolve();
@@ -37,16 +37,23 @@ export function connectToServer(callbacks = {}) {
             if (waiting) {
               waiting.finish(packet.type === 'ack' ? null : networkError(packet.code, packet.message), packet);
             }
-            if (packet.code === 'AUTH_ERROR') authFailed = true;
+            if (packet.code === 'AUTH_ERROR') {
+              authFailed = true;
+              state.notify('onError', networkError('AUTH_ERROR', packet.message));
+            }
           }
           state.packet(packet);
         } catch (error) { state.notify('onError', error); current.close(); }
       });
       current.addEventListener('error', () => state.notify('onError', networkError('NETWORK_ERROR', 'WebSocket connection failed')));
-      current.addEventListener('close', () => {
+      current.addEventListener('close', event => {
         clearTimeout(timeout);
         if (current !== socket) return;
         connected = false;
+        if (event.code === 1008) {
+          authFailed = true;
+          state.notify('onError', networkError('AUTH_ERROR', 'Session ended; sign in again'));
+        }
         for (const waiting of [...pending.values()]) waiting.finish(networkError('DISCONNECTED', 'Connection closed before ACK'));
         if (!welcomed) reject(networkError(authFailed ? 'AUTH_ERROR' : 'DISCONNECTED', 'Connection closed'));
         state.notify('onClose');
@@ -83,7 +90,7 @@ export function connectToServer(callbacks = {}) {
     connect, send,
     isConnected: () => connected,
     onMessage: state.onMessage,
-    sendChat: (to, text) => state.sendChat(send, to, text),
+    sendChat: (to, text, messageId) => state.sendChat(send, to, text, messageId),
     disconnect() {
       stopped = true;
       clearTimeout(retryTimer);

@@ -1,3 +1,3 @@
-﻿// HTTP and WebSocket now share sessions and inboxes through service.js/store.js.
-// Kept as a signpost for students following the earlier HTTP-only tutorial.
+﻿// Authentication is enforced by the shared service and PostgreSQL session table.
+// The previous anonymous HTTP client registry is intentionally retired.
 module.exports = {};

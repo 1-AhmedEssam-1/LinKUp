@@ -1,0 +1,163 @@
+﻿const { test, expect, chromium } = require('@playwright/test');
+const { createTestDatabase } = require('./database-helper.cjs');
+const { createNetworkServer } = require('../network/server');
+const { account, befriend, PASSWORD } = require('./helpers.cjs');
+let app, database;
+test.beforeAll(async () => {
+  database = await createTestDatabase();
+  app = await createNetworkServer({ database, signupLimit: { limit: 100 }, loginLimit: { limit: 100 } });
+  const address = await app.listen(0, '127.0.0.1'); app.base = `http://127.0.0.1:${address.port}`;
+});
+test.afterAll(async () => { await app?.close(); await database?.end(); });
+const messenger = () => app.base + '/frontend/pages/messenger.html';
+async function signedContext(browser, session, options = {}) {
+  const context = await browser.newContext(options);
+  await context.addCookies([{ name: 'linkup_session', value: session.token, url: app.base, httpOnly: true, sameSite: 'Strict' }]);
+  return context;
+}
+async function openChat(page, username) {
+  await page.getByRole('button', { name: `Chat with ${username}`, exact: true }).click();
+  await expect(page.locator('#chatName')).toHaveText(username);
+}
+async function send(page, text) {
+  await page.locator('#messageInput').fill(text);
+  await expect(page.getByRole('button', { name: 'Send message', exact: true })).toBeEnabled();
+  await page.getByRole('button', { name: 'Send message', exact: true }).click();
+  await expect(page.locator('#composerStatus')).toHaveText('Sent');
+}
+
+test('real login, private two-way chat, account profile, reload history and logout', async ({ browser }) => {
+  const alice = await account(app, 'FrontendAlice'), bob = await account(app, 'FrontendBob'), charlie = await account(app, 'FrontendCharlie');
+  await befriend(app, alice, bob);
+  await befriend(app, alice, charlie);
+  const aContext = await browser.newContext();
+  const bContext = await signedContext(browser, bob), cContext = await signedContext(browser, charlie);
+  try {
+    const a = await aContext.newPage(), b = await bContext.newPage(), c = await cContext.newPage();
+    const errors = []; for (const page of [a, b, c]) page.on('pageerror', error => errors.push(error.message));
+    await a.goto(app.base + '/signin');
+    await a.locator('#loginUsername').fill(alice.user.username); await a.locator('#loginPassword').fill(PASSWORD);
+    await a.locator('#loginForm button[type="submit"]').click();
+    await expect(a).toHaveURL(messenger()); await expect(a.locator('#profileName')).toHaveText(alice.user.username);
+    await b.goto(messenger()); await c.goto(messenger());
+    await openChat(a, bob.user.username); await openChat(b, alice.user.username);
+    const text = 'مرحبا "quotes" | {braces} \\ literal \\n\nSecond line';
+    await send(a, text);
+    await expect(b.locator('.message-bubble').filter({ hasText: 'Second line' })).toHaveText(text);
+    await send(b, 'Reply from Bob'); await expect(a.locator('.message-bubble').filter({ hasText: 'Reply from Bob' })).toHaveCount(1);
+    await openChat(c, alice.user.username); await expect(c.locator('.message-bubble')).toHaveCount(0);
+    await a.reload(); await openChat(a, bob.user.username);
+    await expect(a.locator('.message-bubble')).toHaveCount(2);
+    await expect(a.locator('.message-bubble').filter({ hasText: 'Second line' })).toHaveCount(1);
+    await a.screenshot({ path: 'test-results/messenger-desktop.png' });
+    await a.locator('#themeToggle').click();
+    await expect(a.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await a.screenshot({ path: 'test-results/messenger-dark.png' });
+    await a.getByRole('button', { name: 'Log out', exact: true }).click();
+    await expect(a.locator('#loginForm')).toBeVisible();
+    expect((await aContext.request.get(app.base + '/api/auth/me')).status()).toBe(401);
+    expect(errors).toEqual([]);
+  } finally { await aContext.close(); await bContext.close(); await cContext.close(); }
+});
+
+test('HTTP phone layout, automatic offline recovery, unread markers and exact text', async ({ browser }) => {
+  const alice = await account(app, 'MobileAlice'), bob = await account(app, 'MobileBob');
+  await befriend(app, alice, bob);
+  const aContext = await signedContext(browser, alice);
+  const bContext = await signedContext(browser, bob, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  try {
+    const a = await aContext.newPage(), b = await bContext.newPage();
+    await a.goto(messenger()); await b.goto(messenger() + '?protocol=http');
+    await expect(b.locator('#connectionStatus')).toHaveText('Connected');
+    expect(await b.evaluate(() => innerWidth)).toBe(390);
+    expect(await b.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    await openChat(a, bob.user.username); await openChat(b, alice.user.username);
+    await expect(b.locator('.messenger-dashboard')).toHaveClass(/chat-open/);
+    await b.getByRole('button', { name: 'Back to conversations' }).click();
+    await bContext.setOffline(true); await expect(b.locator('#connectionStatus')).toHaveText('Reconnecting…');
+    await send(a, 'Offline numbered message 1'); await send(a, 'Offline numbered message 2');
+    await bContext.setOffline(false); await expect(b.locator('#connectionStatus')).toHaveText('Connected');
+    const card = b.getByRole('button', { name: `Chat with ${alice.user.username}`, exact: true });
+    await expect(card.locator('.unread-badge')).toHaveText('2');
+    await card.click(); await expect(b.locator('.message-bubble')).toHaveCount(2);
+    await expect(card.locator('.unread-badge')).toHaveCount(0);
+    await b.waitForTimeout(600); await expect(b.locator('.message-bubble')).toHaveCount(2);
+    await send(b, 'Reply from phone');
+    await b.screenshot({ path: 'test-results/messenger-mobile.png' });
+    await expect(a.locator('.message-bubble').filter({ hasText: 'Reply from phone' })).toHaveCount(1);
+    await b.getByRole('button', { name: 'Archive conversation', exact: true }).click();
+    await b.getByRole('button', { name: 'Back to conversations' }).click();
+    await b.getByRole('tab', { name: 'Archive', exact: true }).click();
+    await expect(b.getByRole('button', { name: `Chat with ${alice.user.username}`, exact: true })).toBeVisible();
+  } finally { await aContext.close(); await bContext.close(); }
+});
+
+test('failed confirmation preserves draft and manual retry does not duplicate a committed message', async ({ browser }) => {
+  const alice = await account(app, 'RetryAlice'), bob = await account(app, 'RetryBob');
+  await befriend(app, alice, bob);
+  const context = await signedContext(browser, alice);
+  try {
+    const page = await context.newPage(); await page.goto(messenger() + '?protocol=http'); await openChat(page, bob.user.username);
+    await page.route('**/messages', async route => {
+      if (route.request().method() !== 'POST') return route.continue();
+      // Commit for real, then simulate a lost/unusable acknowledgement.
+      await route.fetch();
+      await route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ code: 'SERVER_ERROR', error: 'Confirmation unavailable' }) });
+    });
+    await page.locator('#messageInput').fill('Keep this uncertain message');
+    await page.getByRole('button', { name: 'Send message', exact: true }).click();
+    await expect(page.locator('#composerStatus')).toContainText('Not confirmed');
+    await expect(page.locator('#messageInput')).toHaveValue('Keep this uncertain message');
+    await page.unroute('**/messages'); await send(page, 'Keep this uncertain message');
+    expect((await database.query('SELECT count(*) AS n FROM messages WHERE sender_id = $1 AND recipient_id = $2', [alice.clientId, bob.clientId])).rows[0].n).toBe('1');
+    await expect(page.locator('.message-bubble')).toHaveCount(1);
+    await expect(page.locator('#messageInput')).toHaveValue('');
+  } finally { await context.close(); }
+});
+
+test('unauthenticated direct messenger access redirects to sign-in', async ({ browser }) => {
+  const context = await browser.newContext();
+  try {
+    const page = await context.newPage(); await page.goto(messenger());
+    await expect(page.locator('#loginForm')).toBeVisible();
+    await expect(page).toHaveURL(/homepage\.html\?tab=login/);
+  } finally { await context.close(); }
+});
+
+test('phone friend request must be accepted before chat, and live names never show UUIDs', async ({ browser }) => {
+  const alice = await account(app, 'RequestAlice'), bob = await account(app, 'RequestBob');
+  const aContext = await signedContext(browser, alice);
+  const bContext = await signedContext(browser, bob, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  try {
+    const a = await aContext.newPage(), b = await bContext.newPage();
+    await a.goto(messenger()); await b.goto(messenger());
+    await expect(a.locator('#connectionStatus')).toHaveText('Connected');
+    await expect(a.locator('.conversation-card')).toHaveCount(0);
+    await expect(a.locator('#sendMessage')).toBeDisabled();
+    await a.getByRole('button', { name: 'Add a friend', exact: true }).click();
+    await a.locator('#friendUsername').fill(bob.user.username);
+    await a.getByRole('button', { name: 'Send friend request', exact: true }).click();
+    await expect(a.locator('#friendFeedback')).toContainText('You can chat after they accept');
+    await expect(a.locator('#outgoingRequests')).toContainText(bob.user.username);
+    const denied = await aContext.request.post(app.base + '/messages', { data: {
+      type: 'chat', messageId: 'before-acceptance', to: bob.clientId, text: 'Must be blocked',
+    } });
+    expect(denied.status()).toBe(403);
+    await expect(b.locator('#friendRequestCount')).toHaveText('1');
+    await b.locator('#friendRequestsNav').click();
+    await expect(b.locator('#incomingRequests')).toContainText(alice.user.username);
+    await b.screenshot({ path: 'test-results/friend-requests-mobile.png' });
+    await b.getByRole('button', { name: `Accept request from ${alice.user.username}`, exact: true }).click();
+    await expect(b.locator('#chatName')).toHaveText(alice.user.username);
+    await a.getByRole('button', { name: 'Chats', exact: true }).click();
+    await openChat(a, bob.user.username);
+    await send(a, 'We are friends now');
+    await expect(b.locator('.message-bubble')).toHaveText('We are friends now');
+    await expect(b.locator('#chatName')).not.toHaveText(alice.clientId);
+    await expect(b.locator('.conversation-card')).not.toContainText(alice.clientId);
+    expect(await b.evaluate(() => innerWidth)).toBe(390);
+    await b.reload(); await openChat(b, alice.user.username);
+    await expect(b.locator('#chatName')).toHaveText(alice.user.username);
+    await expect(b.locator('.message-bubble')).toHaveCount(1);
+  } finally { await aContext.close(); await bContext.close(); }
+});
