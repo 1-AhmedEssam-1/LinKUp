@@ -72,9 +72,20 @@
           <form class="composer" id="composer">
             <button class="composer-button emoji-button" id="emojiButton" type="button" aria-label="Insert smile emoji" disabled><img src="../Assets/happy-face.png" alt=""></button>
             <textarea id="messageInput" rows="1" maxlength="4000" placeholder="Write a message..." aria-label="Message" disabled></textarea>
-            <button class="composer-button microphone" type="button" aria-label="Voice messages are not available yet" title="Voice messages are not available yet" disabled><img src="../Assets/microphone.png" alt=""></button>
+            <button class="composer-button microphone" id="recordVoice" type="button" aria-label="Record voice message" title="Record voice message" disabled><img src="../Assets/microphone.png" alt=""></button>
             <button class="send-button" id="sendMessage" type="submit" aria-label="Send message" disabled><img src="../Assets/paper-plane.png" alt=""></button>
           </form>
+          <section class="voice-panel" id="voicePanel" aria-label="Voice message draft" hidden>
+            <p id="voiceStatus" role="status" aria-live="polite"></p>
+            <audio id="voicePreview" controls preload="metadata" aria-label="Preview voice recording" hidden></audio>
+            <div class="voice-actions">
+              <button id="stopVoice" type="button" class="friend-action" hidden>Stop recording</button>
+              <button id="sendVoice" type="button" class="friend-action" disabled>Send voice message</button>
+              <button id="chooseVoice" type="button" class="friend-action secondary">Choose audio recording</button>
+              <button id="discardVoice" type="button" class="friend-action secondary">Discard</button>
+            </div>
+            <input id="voiceFile" type="file" accept="audio/webm,audio/mp4,audio/ogg,audio/wav,audio/mpeg,.m4a,.mp3,.wav,.ogg,.webm" capture="user" hidden>
+          </section>
           <p class="composer-status" id="composerStatus" role="status" aria-live="polite"></p>
         </div>
       </section>

@@ -11,7 +11,8 @@ function createService(store, options = {}) {
     async send(session, packet) {
       const result = await store.accept(session.clientId, packet);
       if (!result.duplicate) { accepted++; events.emit('message', result.message); }
-      return { type: 'ack', messageId: packet.messageId, status: 'sent', id: result.message.id, duplicate: result.duplicate };
+      return { type: 'ack', messageId: packet.messageId, status: 'sent', id: result.message.id, duplicate: result.duplicate,
+        ...(result.message.kind === 'voice' ? { message: result.message } : {}) };
     },
     logout(session) {
       for (const socket of connections.forClient(session.clientId)) {

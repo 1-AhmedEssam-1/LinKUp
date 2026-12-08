@@ -2,6 +2,7 @@
 import { connectThroughHttp } from '/http-client-connection.js';
 import { requestJson } from '/browser-common.js';
 import { createChatState } from './messenger-state.js';
+import { createVoiceRecorder, prepareAudioFile, sendVoice, newVoiceId } from './voice-recorder.js';
 
 const element = id => document.getElementById(id);
 const dashboard = document.querySelector('.messenger-dashboard');
@@ -14,6 +15,24 @@ let me, state, connection, refreshTimer, initializing = false, closed = false, f
 let connectionLabel = 'Connecting…';
 let section = 'chats', contactsVersion = 0;
 let previousOutgoing = [];
+const voiceDrafts = new Map(), voiceUploads = new Set(), voiceHints = new Map(), voicePanels = new Set();
+let recordingPeer, recordingStarted = 0, recordingTimer, renderedPeer;
+const voiceRecorder = createVoiceRecorder({
+  onState(value) {
+    clearInterval(recordingTimer);
+    if (value === 'recording') { recordingStarted = Date.now(); recordingTimer = setInterval(updateVoiceUI, 1000); }
+    updateComposer();
+  },
+  onReady(blob, durationMs) {
+    const peer = recordingPeer; recordingPeer = null;
+    if (!peer || closed) return;
+    setVoiceDraft(peer, { blob, durationMs });
+  },
+  onError(problem) {
+    if (recordingPeer) { voiceHints.set(recordingPeer, problem.message); voicePanels.add(recordingPeer); }
+    recordingPeer = null; updateComposer();
+  },
+});
 const preferenceKey = () => `linkup.chat-preferences.${me.clientId}`;
 const initials = name => Array.from(name).slice(0, 2).join('').toUpperCase();
 function setTheme(theme, save = true) {
@@ -41,7 +60,9 @@ function fail(error) {
   element('sidebarStatus').textContent = error.message || 'Could not reach the server. Use + to retry.';
 }
 function stop() {
-  closed = true; clearInterval(refreshTimer); connection?.disconnect();
+  closed = true; clearInterval(refreshTimer); clearInterval(recordingTimer); voiceRecorder.cancel();
+  for (const draft of voiceDrafts.values()) URL.revokeObjectURL(draft.url);
+  voiceDrafts.clear(); connection?.disconnect();
 }
 function dateTime(value) {
   const date = new Date(value);
@@ -49,9 +70,10 @@ function dateTime(value) {
 }
 function updateComposer() {
   const peer = state?.activePeer;
-  input.disabled = !peer || pending.has(peer);
+  const recording = recordingPeer === peer && voiceRecorder.state !== 'idle';
+  input.disabled = !peer || pending.has(peer) || voiceUploads.has(peer) || recording;
   element('emojiButton').disabled = input.disabled;
-  element('sendMessage').disabled = !peer || pending.has(peer) || !connection?.isConnected() || !input.value.trim();
+  element('sendMessage').disabled = input.disabled || !connection?.isConnected() || !input.value.trim();
   element('archiveConversation').disabled = !peer;
   element('composerStatus').textContent = peer ? statuses.get(peer) || '' : '';
   if (peer) {
@@ -59,7 +81,63 @@ function updateComposer() {
     element('archiveConversation').title = archived ? 'Unarchive conversation' : 'Archive conversation';
     element('archiveConversation').setAttribute('aria-label', archived ? 'Unarchive conversation' : 'Archive conversation');
   }
+  updateVoiceUI();
 }
+function setVoiceDraft(peer, draft) {
+  const old = voiceDrafts.get(peer); if (old) URL.revokeObjectURL(old.url);
+  voiceDrafts.set(peer, { ...draft, url: URL.createObjectURL(draft.blob), messageId: newVoiceId() });
+  voicePanels.add(peer); voiceHints.delete(peer); updateComposer();
+}
+function updateVoiceUI() {
+  const peer = state?.activePeer, draft = voiceDrafts.get(peer);
+  const recording = recordingPeer === peer && voiceRecorder.state !== 'idle';
+  const busy = voiceUploads.has(peer);
+  element('recordVoice').disabled = !peer || busy || pending.has(peer);
+  element('recordVoice').setAttribute('aria-pressed', String(recording));
+  element('voicePanel').hidden = !peer || !(recording || draft || voicePanels.has(peer));
+  const preview = element('voicePreview'); preview.hidden = !draft;
+  if (draft && preview.getAttribute('src') !== draft.url) preview.src = draft.url;
+  if (!draft && preview.hasAttribute('src')) { preview.removeAttribute('src'); preview.load(); }
+  element('voiceStatus').textContent = busy ? 'Sending voice message…' : recording
+    ? voiceRecorder.state === 'recording' ? `Recording: ${Math.floor((Date.now() - recordingStarted) / 1000)} seconds (maximum 120).` : 'Preparing microphone…'
+    : voiceHints.get(peer) || (draft ? 'Preview your recording, then send.' : 'Record or choose an audio file (up to 5 MiB).');
+  element('stopVoice').hidden = !recording;
+  element('sendVoice').disabled = !draft || busy || recording || !connection?.isConnected();
+  element('chooseVoice').disabled = busy || recording;
+  element('discardVoice').disabled = busy;
+}
+element('recordVoice').addEventListener('click', async () => {
+  const peer = state?.activePeer; if (!peer) return;
+  if (recordingPeer) { voiceRecorder.stop(); return; }
+  recordingPeer = peer; voicePanels.add(peer); voiceHints.delete(peer);
+  try { await voiceRecorder.start(); }
+  catch (error) { voiceHints.set(peer, error.message); recordingPeer = null; updateComposer(); }
+});
+element('stopVoice').addEventListener('click', () => voiceRecorder.stop());
+element('chooseVoice').addEventListener('click', () => element('voiceFile').click());
+element('voiceFile').addEventListener('change', async event => {
+  const peer = state?.activePeer, file = event.target.files[0]; event.target.value = '';
+  if (!peer || !file) return;
+  try { const draft = await prepareAudioFile(file); if (!closed) setVoiceDraft(peer, draft); }
+  catch (error) { voiceHints.set(peer, error.message); updateComposer(); }
+});
+element('discardVoice').addEventListener('click', () => {
+  const peer = state?.activePeer; if (recordingPeer === peer) { voiceRecorder.cancel(); recordingPeer = null; }
+  const draft = voiceDrafts.get(peer); if (draft) URL.revokeObjectURL(draft.url);
+  voiceDrafts.delete(peer); voicePanels.delete(peer); voiceHints.delete(peer); updateComposer();
+});
+element('sendVoice').addEventListener('click', async () => {
+  const peer = state?.activePeer, draft = voiceDrafts.get(peer);
+  if (!draft || voiceUploads.has(peer)) return;
+  voiceUploads.add(peer); updateComposer();
+  try {
+    const ack = await sendVoice(peer, draft.blob, draft.durationMs, draft.messageId);
+    if (ack.message) state.add(ack.message);
+    voiceDrafts.delete(peer); URL.revokeObjectURL(draft.url); voicePanels.delete(peer); voiceHints.delete(peer);
+    renderSidebar(); if (state.activePeer === peer) renderThread();
+  } catch (error) { voiceHints.set(peer, `Not confirmed: ${error.message}. Retry to send the same recording.`); fail(error); }
+  finally { voiceUploads.delete(peer); updateComposer(); }
+});
 function updateConnection(label) {
   connectionLabel = label; element('connectionStatus').textContent = label;
   element('chatStatus').textContent = state?.activePeer ? `Direct message · ${label}` : label;
@@ -101,7 +179,13 @@ function renderSidebar() {
 }
 function renderThread(scrollToBottom = true) {
   const peer = state?.activePeer;
-  const list = element('messageList'); list.replaceChildren();
+  const list = element('messageList');
+  if (renderedPeer !== peer) {
+    for (const audio of list.querySelectorAll('audio')) audio.pause();
+    list.replaceChildren(); renderedPeer = peer;
+  }
+  const existing = new Map([...list.children].map(node => [node.dataset.key, node]));
+  const desired = [];
   const messages = peer ? state.messages(peer) : [];
   const user = state?.users.get(peer);
   element('chatName').textContent = user?.username || 'Choose a conversation';
@@ -119,18 +203,37 @@ function renderThread(scrollToBottom = true) {
   for (const message of messages) {
     const day = new Date(message.createdAt).toLocaleDateString();
     if (day !== previousDate) {
-      const separator = document.createElement('div'); separator.className = 'date-separator';
-      const label = document.createElement('span'); label.textContent = day; separator.append(label); list.append(separator);
+      const key = `day:${day}`;
+      const separator = existing.get(key) || document.createElement('div'); separator.className = 'date-separator'; separator.dataset.key = key;
+      if (!separator.firstChild) { const label = document.createElement('span'); label.textContent = day; separator.append(label); }
+      desired.push(separator);
       previousDate = day;
     }
     const outgoing = message.from === me.clientId;
-    const row = document.createElement('article'); row.className = `message-row ${outgoing ? 'outgoing' : 'incoming'}`;
-    row.dataset.messageId = String(message.id);
-    const content = document.createElement('div'); content.className = 'message-content';
-    const bubble = document.createElement('div'); bubble.className = 'message-bubble'; bubble.dir = 'auto'; bubble.textContent = message.text;
-    const time = document.createElement('time'); time.textContent = `${dateTime(message.createdAt)}${outgoing ? ' · Sent' : ''}`;
-    content.append(bubble, time); row.append(content); list.append(row);
+    const key = `message:${message.id}`;
+    let row = existing.get(key);
+    if (!row) {
+      row = document.createElement('article'); row.className = `message-row ${outgoing ? 'outgoing' : 'incoming'}`;
+      row.dataset.messageId = String(message.id); row.dataset.key = key;
+      const content = document.createElement('div'); content.className = 'message-content';
+      const bubble = document.createElement('div'); bubble.className = 'message-bubble'; bubble.dir = 'auto';
+      if (message.kind === 'voice') {
+        const label = document.createElement('span'); label.className = 'voice-label'; label.textContent = 'Voice message';
+        const audio = document.createElement('audio'); audio.controls = true; audio.preload = 'metadata';
+        audio.setAttribute('aria-label', 'Play voice message'); audio.src = `/api/messages/${message.id}/audio`;
+        const problem = document.createElement('span'); problem.className = 'voice-playback-error'; problem.hidden = true;
+        audio.addEventListener('error', () => { problem.textContent = 'This recording could not be played. Try refreshing or another browser.'; problem.hidden = false; });
+        bubble.append(label, audio, problem);
+      } else bubble.textContent = message.text;
+      const time = document.createElement('time'); content.append(bubble, time); row.append(content);
+    }
+    row.querySelector('time').textContent = `${dateTime(message.createdAt)}${outgoing ? ' · Sent' : ''}`;
+    desired.push(row);
   }
+  // Preserve existing audio DOM nodes so history refreshes/new messages do not stop playback.
+  const keep = new Set(desired);
+  for (const node of [...list.children]) if (!keep.has(node)) node.remove();
+  desired.forEach((node, index) => { if (list.children[index] !== node) list.insertBefore(node, list.children[index] || null); });
   if (scrollToBottom) area.scrollTop = area.scrollHeight;
   updateComposer();
 }
@@ -162,6 +265,9 @@ async function loadHistory(peer, older = false) {
 }
 function selectPeer(peer, showChat = true) {
   if (!state.users.has(peer)) return;
+  if (recordingPeer && recordingPeer !== peer && voiceRecorder.state !== 'idle') {
+    voiceRecorder.cancel(); recordingPeer = null;
+  }
   if (state.activePeer) drafts.set(state.activePeer, input.value);
   state.select(peer); input.value = drafts.get(peer) || '';
   if (showChat) dashboard.classList.add('chat-open');

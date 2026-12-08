@@ -2,6 +2,7 @@
 const path = require('node:path');
 const { parsePacket, parseCursor, fail, MAX_PAYLOAD_BYTES, UUID } = require('./packet');
 const { createSignupLimiter } = require('../backend/signup-limit');
+const { readVoiceUpload, serveAudio } = require('../backend/voice');
 const { getToken, setSessionCookie, sameOrigin } = require('../backend/http-session');
 const FRONTEND_ROOT = path.resolve(__dirname, '../frontend');
 const files = new Map([
@@ -35,6 +36,7 @@ async function readJson(request) {
 function createHttpHandler(service, { auth, signupLimit, loginLimit, secureCookies = false } = {}) {
   const allowSignup = createSignupLimiter(signupLimit);
   const allowLogin = createSignupLimiter({ limit: 20, ...loginLimit });
+  let voiceUploads = 0;
   return async function handleRequest(request, response) {
     response.setHeader('X-Content-Type-Options', 'nosniff');
     try {
@@ -87,9 +89,22 @@ function createHttpHandler(service, { auth, signupLimit, loginLimit, secureCooki
         return json(response, 200, { status: 'signed_out' });
       }
       const friendAction = pathname.match(/^\/api\/friends\/requests\/([a-f0-9-]{36})\/(accept|decline|cancel)$/i);
-      const protectedPaths = ['/api/auth/me', '/session', '/messages', '/clients/current', '/api/users', '/api/messages', '/api/conversations', '/api/metrics', '/api/friends', '/api/friends/requests'];
-      if (protectedPaths.includes(pathname) || friendAction) {
+      const voiceDownload = pathname.match(/^\/api\/messages\/(\d+)\/audio$/);
+      const protectedPaths = ['/api/auth/me', '/session', '/messages', '/clients/current', '/api/users', '/api/messages', '/api/conversations', '/api/metrics', '/api/friends', '/api/friends/requests', '/api/messages/voice'];
+      if (protectedPaths.includes(pathname) || friendAction || voiceDownload) {
         const session = await service.authenticate(getToken(request));
+        if (voiceDownload && ['GET', 'HEAD'].includes(request.method)) {
+          const audio = await service.store.audio(session.clientId, parseCursor(voiceDownload[1]));
+          return serveAudio(request, response, audio);
+        }
+        if (request.method === 'POST' && pathname === '/api/messages/voice') {
+          if (voiceUploads >= 2) { request.resume(); throw fail('Voice uploads are busy; try again shortly', 503); }
+          voiceUploads++;
+          try {
+            const packet = await readVoiceUpload(request, url);
+            return json(response, 202, await service.send(session, packet));
+          } finally { voiceUploads--; }
+        }
         if (request.method === 'GET' && pathname === '/api/friends') return json(response, 200, await auth.friends.list(session.clientId));
         if (request.method === 'POST' && pathname === '/api/friends/requests') {
           const result = await auth.friends.send(session.clientId, await readJson(request));

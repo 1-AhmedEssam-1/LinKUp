@@ -48,3 +48,15 @@ CREATE TABLE IF NOT EXISTS friendships (
   CHECK (requester_id = user_low OR requester_id = user_high)
 );
 CREATE INDEX IF NOT EXISTS friendships_high_status_idx ON friendships(user_high, status);
+
+-- Voice metadata stays in message history; binary audio is fetched separately.
+ALTER TABLE messages ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT 'text' CHECK (kind IN ('text', 'voice'));
+CREATE TABLE IF NOT EXISTS voice_media (
+  message_row_id BIGINT PRIMARY KEY REFERENCES messages(id) ON DELETE CASCADE,
+  audio_data BYTEA NOT NULL,
+  mime_type TEXT NOT NULL CHECK (mime_type IN ('audio/webm', 'audio/mp4', 'audio/ogg', 'audio/wav', 'audio/mpeg')),
+  size_bytes INTEGER NOT NULL CHECK (size_bytes BETWEEN 1 AND 5242880),
+  duration_ms INTEGER NOT NULL CHECK (duration_ms BETWEEN 0 AND 120000),
+  sha256 TEXT NOT NULL CHECK (sha256 ~ '^[a-f0-9]{64}$'),
+  CHECK (octet_length(audio_data) = size_bytes)
+);

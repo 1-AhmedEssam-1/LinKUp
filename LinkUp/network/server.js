@@ -1,6 +1,9 @@
 ﻿const http = require('node:http');
 const { createStore } = require('./store');
 const os = require('node:os');
+const https = require('node:https');
+const fs = require('node:fs/promises');
+const path = require('node:path');
 const { createService } = require('./service');
 const { createHttpHandler } = require('./http');
 const { setupWebSocket } = require('./websocket');
@@ -9,21 +12,28 @@ const { createAuth } = require('../backend/auth');
 
 async function createNetworkServer(options = {}) {
   loadEnvironment();
+  let tls = options.tls;
+  if (!tls && (process.env.TLS_CERT_FILE || process.env.TLS_KEY_FILE)) {
+    if (!process.env.TLS_CERT_FILE || !process.env.TLS_KEY_FILE) throw new Error('Set both TLS_CERT_FILE and TLS_KEY_FILE');
+    tls = { cert: await fs.readFile(path.resolve(__dirname, '..', process.env.TLS_CERT_FILE)),
+      key: await fs.readFile(path.resolve(__dirname, '..', process.env.TLS_KEY_FILE)) };
+  }
   const database = options.database || await openDatabase({ connectionString: options.connectionString });
   const auth = createAuth(database, options.authOptions);
   const store = options.store || createStore(database, options.authOptions);
   const service = createService(store, options);
-  const secureCookies = options.secureCookies ?? (process.env.COOKIE_SECURE === 'true' || process.env.NODE_ENV === 'production');
-  const server = http.createServer(createHttpHandler(service, {
+  const secureCookies = options.secureCookies ?? (Boolean(tls) || process.env.COOKIE_SECURE === 'true' || process.env.NODE_ENV === 'production');
+  const handler = createHttpHandler(service, {
     auth, signupLimit: options.signupLimit, loginLimit: options.loginLimit, secureCookies,
-  }));
+  });
+  const server = tls ? https.createServer(tls, handler) : http.createServer(handler);
   server.requestTimeout = 15000;
   server.headersTimeout = 10000;
   const sockets = setupWebSocket(server, service, options);
   const metricsTimer = setInterval(() => { service.sample(); sockets.broadcast(service.metrics()); }, options.metricsIntervalMs || 1000);
   let closing;
   const app = {
-    server, service, auth, database, wss: sockets.wss,
+    server, service, auth, database, protocol: tls ? 'https' : 'http', wss: sockets.wss,
     async listen(port = 3000, host = '0.0.0.0') {
       try {
         return await new Promise((resolve, reject) => {
@@ -55,14 +65,14 @@ if (require.main === module) {
     if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error('PORT must be 0-65535');
     const app = await createNetworkServer();
     const address = await app.listen(port, process.env.HOST || '0.0.0.0');
-    console.log(`Sign in: http://localhost:${address.port}/signin`);
-    console.log(`Signup: http://localhost:${address.port}/signup`);
-    console.log(`Chat: http://localhost:${address.port}/frontend/pages/messenger.html`);
-    console.log(`Network test: http://localhost:${address.port}/network-test`);
+    console.log(`Sign in: ${app.protocol}://localhost:${address.port}/signin`);
+    console.log(`Signup: ${app.protocol}://localhost:${address.port}/signup`);
+    console.log(`Chat: ${app.protocol}://localhost:${address.port}/frontend/pages/messenger.html`);
+    console.log(`Network test: ${app.protocol}://localhost:${address.port}/network-test`);
     for (const [name, entries] of Object.entries(os.networkInterfaces())) {
       if (/vmware|vethernet|loopback/i.test(name)) continue;
       for (const ip of entries || []) if (ip.family === 'IPv4' && !ip.internal) {
-        console.log(`Phone (${name}): http://${ip.address}:${address.port}/signin`);
+        console.log(`Phone (${name}): ${app.protocol}://${ip.address}:${address.port}/signin`);
       }
     }
     console.log('Phones: replace localhost with the laptop Wi-Fi IPv4 address.');

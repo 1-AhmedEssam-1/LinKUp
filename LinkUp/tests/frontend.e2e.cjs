@@ -9,6 +9,31 @@ test.beforeAll(async () => {
   const address = await app.listen(0, '127.0.0.1'); app.base = `http://127.0.0.1:${address.port}`;
 });
 test.afterAll(async () => { await app?.close(); await database?.end(); });
+test('voice attachment crosses HTTP and WebSocket and audio stays private', async ({ browser }) => {
+  const alice = await account(app, 'VoiceAlice'), bob = await account(app, 'VoiceBob');
+  await befriend(app, alice, bob);
+  const ac = await signedContext(browser, alice), bc = await signedContext(browser, bob);
+  try {
+    const a = await ac.newPage(), b = await bc.newPage();
+    const errors = []; a.on('pageerror', e => errors.push(e.message)); b.on('pageerror', e => errors.push(e.message));
+    await a.goto(messenger() + '?protocol=http'); await b.goto(messenger());
+    await openChat(a, bob.user.username); await openChat(b, alice.user.username);
+    const wav = Buffer.alloc(16044); wav.write('RIFF'); wav.writeUInt32LE(wav.length - 8, 4); wav.write('WAVEfmt ', 8);
+    wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22); wav.writeUInt32LE(8000, 24);
+    wav.writeUInt32LE(16000, 28); wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34); wav.write('data', 36); wav.writeUInt32LE(16000, 40);
+    await a.locator('#voiceFile').setInputFiles({ name: 'voice.wav', mimeType: 'audio/wav', buffer: wav });
+    await expect(a.locator('#voicePreview')).toBeVisible();
+    await a.getByRole('button', { name: 'Send voice message', exact: true }).click();
+    await expect(b.locator('.message-bubble audio')).toHaveCount(1);
+    const path = await b.locator('.message-bubble audio').getAttribute('src');
+    const audio = await bc.request.get(app.base + path, { headers: { Range: 'bytes=0-43' } });
+    expect(audio.status()).toBe(206); expect(await audio.body()).toEqual(wav.subarray(0, 44));
+    const anonymous = await browser.newContext();
+    try { expect((await anonymous.request.get(app.base + path)).status()).toBe(401); } finally { await anonymous.close(); }
+    await a.reload(); await openChat(a, bob.user.username); await expect(a.locator('.message-bubble audio')).toHaveCount(1);
+    expect(errors).toEqual([]);
+  } finally { await ac.close(); await bc.close(); }
+});
 const messenger = () => app.base + '/frontend/pages/messenger.html';
 async function signedContext(browser, session, options = {}) {
   const context = await browser.newContext(options);
