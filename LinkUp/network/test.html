@@ -1,0 +1,43 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LinkUp Network Lab</title>
+  <style>
+    body { font: 16px system-ui; max-width: 850px; margin: auto; padding: 20px; color: #17324d; background: #f4f8fc; }
+    section { background: white; padding: 18px; margin: 16px 0; border-radius: 12px; }
+    input, textarea, select, button { font: inherit; box-sizing: border-box; padding: 10px; max-width: 100%; }
+    input, textarea { width: 100%; margin: 8px 0; } textarea { min-height: 90px; }
+    button { cursor: pointer; } pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+    #client-id { overflow-wrap: anywhere; user-select: all; } li { white-space: pre-wrap; overflow-wrap: anywhere; margin: 12px 0; }
+    .note { color: #52677b; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <h1>LinkUp Network Lab</h1>
+  <p class="note">Network integration demo. These client IDs are temporary demo identities, not registered user accounts.</p>
+  <section>
+    <label>Chat protocol <select id="protocol"><option value="websocket">WebSocket</option><option value="http">HTTP polling</option></select></label>
+    <p id="status" role="status">Connecting...</p>
+    <p>Your client ID: <strong id="client-id">Waiting...</strong></p>
+    <button id="new-session" type="button">Create a new demo identity</button>
+    <a href="/metrics" target="_blank" rel="noopener">Server metrics</a>
+  </section>
+  <section>
+    <form id="message-form">
+      <label>Recipient client ID <input id="recipient" required autocomplete="off" maxlength="128"></label>
+      <label>Message <textarea id="message" required maxlength="4000"></textarea></label>
+      <button id="send" disabled>Send</button>
+    </form>
+    <p id="send-status" role="status"></p>
+    <h2>Selected conversation</h2>
+    <p class="note">Enter a recipient ID to switch conversations. Incoming chats also appear in the list below.</p>
+    <div id="contacts"></div>
+    <ul id="chat"></ul>
+  </section>
+  <section><h2>Live server metrics</h2><pre id="metrics">Waiting...</pre></section>
+  <section><h2>Connection events</h2><pre id="events"></pre></section>
+  <script type="module" src="/test-page.js"></script>
+</body>
+</html>

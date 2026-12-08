@@ -1,0 +1,18 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>LinkUp Server Metrics</title>
+<style>body{font:18px system-ui;max-width:750px;margin:auto;padding:24px;background:#f4f8fc;color:#17324d}pre{padding:20px;background:white;white-space:pre-wrap}a{color:#17324d}</style></head>
+<body><h1>LinkUp Server Metrics</h1><p id="status" role="status">Connecting...</p><pre id="metrics"></pre><a href="/network-test">Open chat test</a>
+<p>This monitor does not count as a chat connection. HTTP activity expires after 8 seconds; WebSocket heartbeat checks run every 4 seconds.</p>
+<script type="module">
+import { requestJson } from '/browser-common.js';
+async function refresh() {
+  try {
+    const metrics = await requestJson('/api/metrics');
+    document.getElementById('metrics').textContent = JSON.stringify(metrics, null, 2);
+    document.getElementById('status').textContent = 'Live - updated ' + new Date().toLocaleTimeString();
+  } catch { document.getElementById('status').textContent = 'Server unavailable; retrying...'; }
+  setTimeout(refresh, 1000);
+}
+refresh();
+</script></body></html>
