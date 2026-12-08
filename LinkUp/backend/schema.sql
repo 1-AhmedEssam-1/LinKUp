@@ -60,3 +60,41 @@ CREATE TABLE IF NOT EXISTS voice_media (
   sha256 TEXT NOT NULL CHECK (sha256 ~ '^[a-f0-9]{64}$'),
   CHECK (octet_length(audio_data) = size_bytes)
 );
+
+-- Group chat storage. Group messages share message_clock with private messages
+-- so reconnects, inbox pagination and cursors keep one global commit order.
+CREATE TABLE IF NOT EXISTS group_chats (
+  id UUID PRIMARY KEY,
+  name TEXT NOT NULL CHECK (char_length(name) BETWEEN 1 AND 80),
+  owner_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS group_chats_owner_idx ON group_chats(owner_id);
+CREATE TABLE IF NOT EXISTS group_members (
+  group_id UUID NOT NULL REFERENCES group_chats(id) ON DELETE CASCADE,
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  role TEXT NOT NULL CHECK (role IN ('owner', 'member')),
+  joined_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (group_id, user_id)
+);
+CREATE INDEX IF NOT EXISTS group_members_user_idx ON group_members(user_id, group_id);
+CREATE TABLE IF NOT EXISTS group_messages (
+  id BIGINT PRIMARY KEY CHECK (id BETWEEN 1 AND 9007199254740991),
+  group_id UUID NOT NULL REFERENCES group_chats(id) ON DELETE CASCADE,
+  sender_id UUID NOT NULL REFERENCES users(id),
+  message_id TEXT NOT NULL CHECK (char_length(message_id) BETWEEN 1 AND 128),
+  body TEXT NOT NULL CHECK (char_length(body) BETWEEN 1 AND 4000),
+  kind TEXT NOT NULL DEFAULT 'text' CHECK (kind IN ('text', 'voice')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE(sender_id, message_id)
+);
+CREATE INDEX IF NOT EXISTS group_messages_group_cursor_idx ON group_messages(group_id, id);
+CREATE TABLE IF NOT EXISTS group_voice_media (
+  message_row_id BIGINT PRIMARY KEY REFERENCES group_messages(id) ON DELETE CASCADE,
+  audio_data BYTEA NOT NULL,
+  mime_type TEXT NOT NULL CHECK (mime_type IN ('audio/webm', 'audio/mp4', 'audio/ogg', 'audio/wav', 'audio/mpeg')),
+  size_bytes INTEGER NOT NULL CHECK (size_bytes BETWEEN 1 AND 5242880),
+  duration_ms INTEGER NOT NULL CHECK (duration_ms BETWEEN 0 AND 120000),
+  sha256 TEXT NOT NULL CHECK (sha256 ~ '^[a-f0-9]{64}$'),
+  CHECK (octet_length(audio_data) = size_bytes)
+);

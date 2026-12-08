@@ -26,7 +26,7 @@
         </div>
         <nav class="primary-nav" aria-label="Messenger navigation">
           <button class="nav-item active" type="button" data-section="Chats"><img class="nav-icon" src="../Assets/comment.png" alt="">Chats <b class="nav-badge unread-counter" id="chatUnreadCount" hidden>0</b></button>
-          <button class="nav-item" type="button" data-section="Groups" disabled title="Group chat is not available yet"><img class="nav-icon" src="../Assets/people.png" alt="">Groups</button>
+          <button class="nav-item" type="button" data-section="Groups"><img class="nav-icon" src="../Assets/people.png" alt="">Groups <b class="nav-badge" id="groupUnreadCount" hidden>0</b></button>
           <button class="nav-item" id="friendRequestsNav" type="button" data-section="Friend Requests"><img class="nav-icon" src="../Assets/interview.png" alt="">Friend Requests <b class="nav-badge" id="friendRequestCount" hidden>0</b></button>
         </nav>
         <button class="logout-button" id="logoutButton" type="button" aria-label="Log out">↪ Log out</button>
@@ -34,7 +34,13 @@
       <aside class="conversation-sidebar">
         <header class="conversation-header">
           <h1 id="sectionTitle">Chats</h1>
-          <button class="icon-button" id="newConversation" type="button" aria-label="Add a friend" title="Add a friend">＋</button>
+          <div class="new-conversation">
+            <button class="icon-button" id="newConversation" type="button" aria-label="Start a new conversation" title="Start a new conversation" aria-haspopup="menu" aria-expanded="false">＋</button>
+            <div class="new-menu" id="newMenu" role="menu" aria-label="Create new" hidden>
+              <button type="button" role="menuitem" data-action="friend">Add a friend</button>
+              <button type="button" role="menuitem" data-action="group">Create a group</button>
+            </div>
+          </div>
         </header>
         <section id="friendPanel" class="friend-panel" aria-label="Friend requests" hidden>
           <form id="friendRequestForm">
@@ -46,10 +52,23 @@
           <h2>Incoming requests</h2><div id="incomingRequests"></div>
           <h2>Sent requests</h2><div id="outgoingRequests"></div>
         </section>
-        <label class="search-box"><span aria-hidden="true">⌕</span><input id="conversationSearch" type="search" placeholder="Search people" aria-label="Search conversations"></label>
+        <section id="groupPanel" class="friend-panel group-panel" aria-label="Create a group" hidden>
+          <form id="groupForm">
+            <label for="groupName">Group name</label>
+            <input id="groupName" type="text" autocomplete="off" placeholder="e.g. Study Group" maxlength="80" required>
+            <p class="group-members-title">Add members by username</p>
+            <div id="groupMembers" class="group-members"></div>
+            <div class="group-form-actions">
+              <button class="friend-action" id="createGroupButton" type="submit" disabled>Create group</button>
+              <button class="friend-action secondary" id="cancelGroupButton" type="button">Cancel</button>
+            </div>
+          </form>
+          <p id="groupFeedback" role="status" aria-live="polite"></p>
+        </section>
+        <label class="search-box"><span aria-hidden="true">⌕</span><input id="conversationSearch" type="search" placeholder="Search people or groups" aria-label="Search conversations"></label>
         <div class="filter-tabs" role="tablist" aria-label="Conversation views">
           <button class="filter-tab active" type="button" role="tab" aria-selected="true" data-filter="chats">Chats</button>
-          <button class="filter-tab" type="button" role="tab" aria-selected="false" data-filter="groups" disabled title="Group chat is not available yet">Groups</button>
+          <button class="filter-tab" type="button" role="tab" aria-selected="false" data-filter="groups">Groups</button>
           <button class="filter-tab" type="button" role="tab" aria-selected="false" data-filter="unread">Unread</button>
           <button class="filter-tab" type="button" role="tab" aria-selected="false" data-filter="archive">Archive</button>
         </div>
@@ -91,6 +110,17 @@
       </section>
     </div>
   </main>
+  <dialog class="group-info" id="groupInfoDialog" aria-labelledby="groupInfoName">
+    <header class="group-info-header">
+      <h2 id="groupInfoName">Group</h2>
+      <button type="button" class="icon-button" id="closeGroupInfo" aria-label="Close group information">✕</button>
+    </header>
+    <p class="group-info-meta" id="groupInfoMeta"></p>
+    <ul class="group-member-list" id="groupInfoMembers"></ul>
+    <div class="group-info-actions">
+      <button type="button" class="friend-action" id="archiveGroup">Archive group</button>
+    </div>
+  </dialog>
   <script type="module" src="js/messenger.js"></script>
 </body>
 </html>

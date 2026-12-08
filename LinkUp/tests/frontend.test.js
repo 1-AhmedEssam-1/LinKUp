@@ -52,3 +52,36 @@ test('live messages resolve names without exposing internal IDs and friends repl
   assert.equal(chat.users.has('unknown-peer'), false);
   assert.deepEqual(chat.visible('chats').map(user => user.username), ['Bob']);
 });
+
+const groupMsg = (id, groupId = 'grp', from = 'bob', fromUsername = 'Bob', text = 'Hello group') =>
+  ({ type: 'group_chat', id, groupId, groupName: 'Study Group', from, fromUsername, text, kind: 'text', createdAt: new Date().toISOString() });
+
+test('frontend routes group packets, tracks unread/archive and restores group preferences', async () => {
+  const create = await state(); const chat = create('alice');
+  chat.addGroup({ id: 'grp', name: 'Study Group', memberCount: 3, ownerId: 'bob' });
+  assert.equal(chat.add(groupMsg(1)), true);
+  assert.equal(chat.add(groupMsg(1)), false);
+  chat.add(groupMsg(2, 'grp', 'alice', 'Alice', 'My reply'));
+  assert.equal(chat.groupUnread('grp'), 1);
+  assert.deepEqual(chat.groupMessages('grp').map(message => message.text), ['Hello group', 'My reply']);
+  chat.markGroupRead('grp');
+  assert.equal(chat.groupUnread('grp'), 0);
+  chat.toggleGroupArchive('grp');
+  assert.deepEqual(chat.visible('groups').map(group => group.id), []);
+  assert.deepEqual(chat.visible('archive').map(item => item.id), ['grp']);
+  const restored = create('alice', chat.preferences());
+  restored.addGroup({ id: 'grp', name: 'Study Group', memberCount: 3 });
+  assert.equal(restored.isGroupArchived('grp'), true);
+});
+
+test('frontend combined unread and search include private chats and groups', async () => {
+  const create = await state(); const chat = create('alice');
+  chat.addUser({ id: 'bob', username: 'Bob' });
+  chat.addGroup({ id: 'grp', name: 'Study Group', memberCount: 2 });
+  chat.add(msg(1, 'bob'));
+  chat.add(groupMsg(2));
+  assert.deepEqual(chat.visible('unread').map(item => item.id).sort(), ['bob', 'grp']);
+  assert.deepEqual(chat.visible('groups', 'stu').map(group => group.id), ['grp']);
+  assert.deepEqual(chat.visible('chats', 'bo').map(user => user.id), ['bob']);
+  assert.equal(chat.unreadTotal(), 2);
+});

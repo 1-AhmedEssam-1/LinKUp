@@ -91,6 +91,7 @@ export function connectToServer(callbacks = {}) {
     isConnected: () => connected,
     onMessage: state.onMessage,
     sendChat: (to, text, messageId) => state.sendChat(send, to, text, messageId),
+    sendGroup: (groupId, text, messageId) => state.sendGroup(send, groupId, text, messageId),
     disconnect() {
       stopped = true;
       clearTimeout(retryTimer);

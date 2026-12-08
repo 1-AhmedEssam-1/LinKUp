@@ -8,10 +8,21 @@ function createService(store, options = {}) {
     store, events, connections,
     authenticate(token) { return store.authenticate(token); },
     notifyFriends(participants) { events.emit('friends', participants); },
+    notifyGroups(participants) { events.emit('groups', participants); },
     async send(session, packet) {
       const result = await store.accept(session.clientId, packet);
       if (!result.duplicate) { accepted++; events.emit('message', result.message); }
       return { type: 'ack', messageId: packet.messageId, status: 'sent', id: result.message.id, duplicate: result.duplicate,
+        ...(result.message.kind === 'voice' ? { message: result.message } : {}) };
+    },
+    async sendGroup(session, packet) {
+      const result = await store.groups.accept(session.clientId, packet);
+      if (!result.duplicate) {
+        accepted++;
+        events.emit('group_message', { message: result.message, recipients: result.recipients });
+      }
+      return { type: 'ack', messageId: packet.messageId, status: 'sent', id: result.message.id,
+        duplicate: result.duplicate, groupId: result.message.groupId,
         ...(result.message.kind === 'voice' ? { message: result.message } : {}) };
     },
     logout(session) {

@@ -935,3 +935,88 @@ html.messenger-page { width: 100%; height: 100%; overflow: hidden; }
 @media (max-width: 700px) {
   .nav-badge#friendRequestCount { right: calc(50% - 23px); }
 }
+
+/* Group chat: new-conversation menu, creation form and group information */
+.new-conversation { position: relative; flex: 0 0 auto; }
+.new-menu {
+  position: absolute;
+  z-index: 6;
+  top: calc(100% + 6px);
+  right: 0;
+  display: grid;
+  min-width: 176px;
+  padding: 6px;
+  border: 1px solid var(--messenger-border);
+  border-radius: 12px;
+  background: var(--messenger-surface);
+  box-shadow: 0 14px 30px rgba(18, 60, 105, 0.2);
+}
+.new-menu button {
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--messenger-text);
+  font: 700 13px "Trebuchet MS", "Segoe UI Rounded", sans-serif;
+  text-align: left;
+  cursor: pointer;
+}
+.new-menu button:hover,
+.new-menu button:focus-visible { background: var(--messenger-field); }
+
+.group-panel .group-members { display: grid; gap: 2px; margin: 4px 0 10px; }
+.group-members-title { margin: 12px 0 0; font-size: 13px; font-weight: 700; }
+.group-member { min-width: 0; }
+.group-member input { margin: 6px 0 0; }
+.member-status { min-height: 16px; margin: 2px 0 4px; color: var(--messenger-muted); font-size: 12px; overflow-wrap: anywhere; }
+.member-status.error { color: #B42318; }
+html[data-theme="dark"] .member-status.error { color: #FFB4AB; }
+.member-status.success { color: #067647; }
+html[data-theme="dark"] .member-status.success { color: #75E0A7; }
+.group-form-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+#groupFeedback { min-height: 18px; font-size: 13px; overflow-wrap: anywhere; }
+
+.group-info {
+  width: min(460px, calc(100vw - 32px));
+  max-height: min(72vh, 640px);
+  padding: 18px 20px;
+  border: 1px solid var(--messenger-border);
+  border-radius: 18px;
+  background: var(--messenger-surface);
+  color: var(--messenger-text);
+  box-shadow: 0 24px 60px rgba(18, 60, 105, 0.28);
+}
+.group-info::backdrop { background: rgba(9, 27, 49, 0.45); }
+.group-info-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.group-info-header h2 { margin: 0; font-size: 20px; overflow-wrap: anywhere; }
+.group-info-meta { margin: 8px 0 12px; color: var(--messenger-muted); font-size: 13px; overflow-wrap: anywhere; }
+.group-member-list { max-height: 44vh; margin: 0 0 16px; padding: 0; overflow: auto; list-style: none; }
+.group-member-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 2px;
+  border-bottom: 1px solid var(--messenger-border);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.group-member-list li:last-child { border-bottom: 0; }
+.group-member-role {
+  flex: 0 0 auto;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: var(--messenger-panel);
+  color: var(--messenger-muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+.group-member-role:empty { display: none; }
+.group-info-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.nav-badge#groupUnreadCount { display: grid; }
+@media (max-width: 900px) {
+  .nav-badge#groupUnreadCount { position: absolute; top: 2px; right: 3px; min-width: 17px; height: 17px; margin: 0; padding: 0 3px; font-size: 9px; }
+}
+@media (max-width: 700px) {
+  .nav-badge#groupUnreadCount { right: calc(50% - 23px); }
+}

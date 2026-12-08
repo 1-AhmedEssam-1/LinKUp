@@ -3,6 +3,7 @@ const path = require('node:path');
 const { parsePacket, parseCursor, fail, MAX_PAYLOAD_BYTES, UUID } = require('./packet');
 const { createSignupLimiter } = require('../backend/signup-limit');
 const { readVoiceUpload, serveAudio } = require('../backend/voice');
+const { parseGroupPacket, readGroupVoiceUpload } = require('../backend/groups');
 const { getToken, setSessionCookie, sameOrigin } = require('../backend/http-session');
 const FRONTEND_ROOT = path.resolve(__dirname, '../frontend');
 const files = new Map([
@@ -90,8 +91,12 @@ function createHttpHandler(service, { auth, signupLimit, loginLimit, secureCooki
       }
       const friendAction = pathname.match(/^\/api\/friends\/requests\/([a-f0-9-]{36})\/(accept|decline|cancel)$/i);
       const voiceDownload = pathname.match(/^\/api\/messages\/(\d+)\/audio$/);
-      const protectedPaths = ['/api/auth/me', '/session', '/messages', '/clients/current', '/api/users', '/api/messages', '/api/conversations', '/api/metrics', '/api/friends', '/api/friends/requests', '/api/messages/voice'];
-      if (protectedPaths.includes(pathname) || friendAction || voiceDownload) {
+      const groupMessages = pathname.match(/^\/api\/groups\/([a-f0-9-]{36})\/messages$/i);
+      const groupDetail = pathname.match(/^\/api\/groups\/([a-f0-9-]{36})$/i);
+      const groupAudio = pathname.match(/^\/api\/groups\/messages\/(\d+)\/audio$/);
+      const protectedPaths = ['/api/auth/me', '/session', '/messages', '/clients/current', '/api/users', '/api/messages', '/api/conversations', '/api/metrics', '/api/friends', '/api/friends/requests', '/api/messages/voice',
+        '/api/groups', '/api/groups/voice', '/api/groups/member-lookup'];
+      if (protectedPaths.includes(pathname) || friendAction || voiceDownload || groupMessages || groupDetail || groupAudio) {
         const session = await service.authenticate(getToken(request));
         if (voiceDownload && ['GET', 'HEAD'].includes(request.method)) {
           const audio = await service.store.audio(session.clientId, parseCursor(voiceDownload[1]));
@@ -104,6 +109,41 @@ function createHttpHandler(service, { auth, signupLimit, loginLimit, secureCooki
             const packet = await readVoiceUpload(request, url);
             return json(response, 202, await service.send(session, packet));
           } finally { voiceUploads--; }
+        }
+        if (groupAudio && ['GET', 'HEAD'].includes(request.method)) {
+          const audio = await service.store.groups.audio(session.clientId, parseCursor(groupAudio[1]));
+          return serveAudio(request, response, audio);
+        }
+        if (request.method === 'POST' && pathname === '/api/groups/voice') {
+          if (voiceUploads >= 2) { request.resume(); throw fail('Voice uploads are busy; try again shortly', 503); }
+          voiceUploads++;
+          try {
+            const packet = await readGroupVoiceUpload(request, url);
+            return json(response, 202, await service.sendGroup(session, packet));
+          } finally { voiceUploads--; }
+        }
+        if (request.method === 'POST' && pathname === '/api/groups') {
+          const result = await service.store.groups.create(session.clientId, await readJson(request));
+          if (result.created) service.notifyGroups(result.participants);
+          return json(response, result.created ? 201 : 200, { group: result.group, created: result.created });
+        }
+        if (request.method === 'GET' && pathname === '/api/groups') {
+          return json(response, 200, { groups: await service.store.groups.list(session.clientId) });
+        }
+        if (request.method === 'GET' && pathname === '/api/groups/member-lookup') {
+          return json(response, 200, await service.store.groups.lookup(session.clientId, url.searchParams.get('username')));
+        }
+        if (request.method === 'GET' && groupDetail) {
+          return json(response, 200, { group: await service.store.groups.detail(session.clientId, groupDetail[1]) });
+        }
+        if (request.method === 'GET' && groupMessages) {
+          return json(response, 200, { messages: await service.store.groups.history(session.clientId, groupMessages[1],
+            parseCursor(url.searchParams.get('before') ?? String(Number.MAX_SAFE_INTEGER))) });
+        }
+        if (request.method === 'POST' && groupMessages) {
+          const input = await readJson(request);
+          const packet = parseGroupPacket(JSON.stringify({ ...input, type: 'group_chat', groupId: groupMessages[1] }));
+          return json(response, 202, await service.sendGroup(session, packet));
         }
         if (request.method === 'GET' && pathname === '/api/friends') return json(response, 200, await auth.friends.list(session.clientId));
         if (request.method === 'POST' && pathname === '/api/friends/requests') {
@@ -147,7 +187,8 @@ function createHttpHandler(service, { auth, signupLimit, loginLimit, secureCooki
       const status = error.status || 500;
       if (status >= 500) console.error('HTTP handler failed:', error.code || 'INTERNAL_ERROR');
       json(response, status, { error: status === 500 ? 'Server could not complete request' : error.message,
-        code: error.code || (status >= 500 ? 'SERVER_ERROR' : 'INVALID_MESSAGE') });
+        code: error.code || (status >= 500 ? 'SERVER_ERROR' : 'INVALID_MESSAGE'),
+        ...(error.members ? { members: error.members } : {}) });
     }
   };
 }

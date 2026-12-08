@@ -50,6 +50,33 @@ async function send(page, text) {
   await page.getByRole('button', { name: 'Send message', exact: true }).click();
   await expect(page.locator('#composerStatus')).toHaveText('Sent');
 }
+async function openCreateGroup(page) {
+  await page.locator('#newConversation').click();
+  await page.getByRole('menuitem', { name: 'Create a group', exact: true }).click();
+  await expect(page.locator('#groupPanel')).toBeVisible();
+}
+async function createGroup(page, name, members) {
+  await openCreateGroup(page);
+  await page.locator('#groupName').fill(name);
+  for (let index = 0; index < members.length; index++) {
+    await page.locator('#groupMembers input').nth(index).fill(members[index]);
+    await expect(page.locator('#groupMembers .group-member').nth(index).locator('.member-status')).toHaveClass(/success/);
+  }
+  await expect(page.locator('#createGroupButton')).toBeEnabled();
+  await page.locator('#createGroupButton').click();
+  await expect(page.locator('#groupPanel')).toBeHidden();
+  await expect(page.locator('#chatName')).toHaveText(name);
+}
+async function openGroup(page, name) {
+  await page.getByRole('button', { name: `Open group ${name}`, exact: true }).click();
+  await expect(page.locator('#chatName')).toHaveText(name);
+}
+function wavBuffer() {
+  const wav = Buffer.alloc(16044); wav.write('RIFF'); wav.writeUInt32LE(wav.length - 8, 4); wav.write('WAVEfmt ', 8);
+  wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22); wav.writeUInt32LE(8000, 24);
+  wav.writeUInt32LE(16000, 28); wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34); wav.write('data', 36); wav.writeUInt32LE(16000, 40);
+  return wav;
+}
 
 test('real login, private two-way chat, account profile, reload history and logout', async ({ browser }) => {
   const alice = await account(app, 'FrontendAlice'), bob = await account(app, 'FrontendBob'), charlie = await account(app, 'FrontendCharlie');
@@ -159,7 +186,8 @@ test('phone friend request must be accepted before chat, and live names never sh
     await expect(a.locator('#connectionStatus')).toHaveText('Connected');
     await expect(a.locator('.conversation-card')).toHaveCount(0);
     await expect(a.locator('#sendMessage')).toBeDisabled();
-    await a.getByRole('button', { name: 'Add a friend', exact: true }).click();
+    await a.locator('#newConversation').click();
+    await a.getByRole('menuitem', { name: 'Add a friend', exact: true }).click();
     await a.locator('#friendUsername').fill(bob.user.username);
     await a.getByRole('button', { name: 'Send friend request', exact: true }).click();
     await expect(a.locator('#friendFeedback')).toContainText('You can chat after they accept');
@@ -185,4 +213,92 @@ test('phone friend request must be accepted before chat, and live names never sh
     await expect(b.locator('#chatName')).toHaveText(alice.user.username);
     await expect(b.locator('.message-bubble')).toHaveCount(1);
   } finally { await aContext.close(); await bContext.close(); }
+});
+
+test('group creation validates usernames inline, shows sender names, history, info and voice', async ({ browser }) => {
+  const alice = await account(app, 'GroupAlice'), bob = await account(app, 'GroupBob');
+  const ac = await signedContext(browser, alice), bc = await signedContext(browser, bob);
+  try {
+    const a = await ac.newPage(), b = await bc.newPage();
+    const errors = []; a.on('pageerror', error => errors.push(error.message)); b.on('pageerror', error => errors.push(error.message));
+    await a.goto(messenger()); await b.goto(messenger());
+    await expect(a.locator('#connectionStatus')).toHaveText('Connected');
+    await expect(b.locator('#connectionStatus')).toHaveText('Connected');
+
+    // An invalid username keeps its inline message and leaves creation disabled.
+    await openCreateGroup(a);
+    await a.locator('#groupName').fill('Study Group');
+    await a.locator('#groupMembers input').first().fill('NoSuchUser');
+    await expect(a.locator('#groupMembers .group-member').first().locator('.member-status')).toContainText('No account has that username');
+    await expect(a.locator('#createGroupButton')).toBeDisabled();
+    await expect(a.locator('#groupName')).toHaveValue('Study Group');
+
+    // A valid username enables creation and opens another always-available slot.
+    await a.locator('#groupMembers input').first().fill(bob.user.username);
+    await expect(a.locator('#groupMembers .group-member').first().locator('.member-status')).toHaveClass(/success/);
+    await expect(a.locator('#groupMembers input')).toHaveCount(2);
+    await expect(a.locator('#createGroupButton')).toBeEnabled();
+    await a.locator('#createGroupButton').click();
+    await expect(a.locator('#groupPanel')).toBeHidden();
+    await expect(a.locator('#chatName')).toHaveText('Study Group');
+    await expect(a.locator('#chatStatus')).toContainText('2 members');
+    await expect(a.getByRole('button', { name: 'Open group Study Group', exact: true })).toBeVisible();
+
+    await send(a, 'Hello group from Alice');
+    await b.locator('.nav-item[data-section="Groups"]').click();
+    await openGroup(b, 'Study Group');
+    await expect(b.locator('.message-bubble').filter({ hasText: 'Hello group from Alice' })).toHaveCount(1);
+    await expect(b.locator('.message-row').filter({ hasText: 'Hello group from Alice' }).locator('.message-sender')).toHaveText('GroupAlice');
+    await send(b, 'Reply from Bob');
+    await expect(a.locator('.message-bubble').filter({ hasText: 'Reply from Bob' })).toHaveCount(1);
+    await expect(a.locator('.message-row').filter({ hasText: 'Reply from Bob' }).locator('.message-sender')).toHaveText('GroupBob');
+
+    await a.locator('#archiveConversation').click();
+    await expect(a.locator('#groupInfoDialog')).toBeVisible();
+    await expect(a.locator('#groupInfoMeta')).toContainText('Owner GroupAlice');
+    await expect(a.locator('#groupInfoMembers')).toContainText('GroupBob');
+    await a.locator('#closeGroupInfo').click();
+
+    const wav = wavBuffer();
+    await a.locator('#voiceFile').setInputFiles({ name: 'group-voice.wav', mimeType: 'audio/wav', buffer: wav });
+    await expect(a.locator('#voicePreview')).toBeVisible();
+    await a.getByRole('button', { name: 'Send voice message', exact: true }).click();
+    await expect(b.locator('.message-bubble audio')).toHaveCount(1);
+    const source = await b.locator('.message-bubble audio').getAttribute('src');
+    expect(source).toMatch(/^\/api\/groups\/messages\/\d+\/audio$/);
+    expect((await bc.request.get(app.base + source)).status()).toBe(200);
+
+    await a.reload(); await a.locator('.nav-item[data-section="Groups"]').click();
+    await openGroup(a, 'Study Group');
+    await expect(a.locator('.message-bubble').filter({ hasText: 'Reply from Bob' })).toHaveCount(1);
+    await expect(a.locator('.message-bubble audio')).toHaveCount(1);
+
+    await a.locator('#archiveConversation').click();
+    await a.locator('#archiveGroup').click();
+    await a.locator('#closeGroupInfo').click();
+    await a.getByRole('tab', { name: 'Archive', exact: true }).click();
+    await expect(a.getByRole('button', { name: 'Open group Study Group', exact: true })).toBeVisible();
+    expect(errors).toEqual([]);
+  } finally { await ac.close(); await bc.close(); }
+});
+
+test('group text crosses HTTP polling and WebSocket without duplicates', async ({ browser }) => {
+  const alice = await account(app, 'GroupHttpAlice'), bob = await account(app, 'GroupHttpBob');
+  const ac = await signedContext(browser, alice), bc = await signedContext(browser, bob);
+  try {
+    const a = await ac.newPage(), b = await bc.newPage();
+    await a.goto(messenger() + '?protocol=http'); await b.goto(messenger());
+    await expect(a.locator('#connectionStatus')).toHaveText('Connected');
+    await expect(b.locator('#connectionStatus')).toHaveText('Connected');
+    await createGroup(a, 'HTTP Group', [bob.user.username]);
+    await b.locator('.nav-item[data-section="Groups"]').click();
+    await openGroup(b, 'HTTP Group');
+    await send(a, 'HTTP group text');
+    await expect(b.locator('.message-bubble').filter({ hasText: 'HTTP group text' })).toHaveCount(1);
+    await send(b, 'WS group reply');
+    await expect(a.locator('.message-bubble').filter({ hasText: 'WS group reply' })).toHaveCount(1);
+    await a.waitForTimeout(900);
+    await expect(a.locator('.message-bubble').filter({ hasText: 'WS group reply' })).toHaveCount(1);
+    await expect(a.locator('.message-bubble').filter({ hasText: 'HTTP group text' })).toHaveCount(1);
+  } finally { await ac.close(); await bc.close(); }
 });

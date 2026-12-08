@@ -48,10 +48,17 @@ export function connectThroughHttp(callbacks = {}) {
     return requestJson('/messages', { method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(message), signal }, 4500);
   }
+  function sendGroup(message, { signal } = {}) {
+    if (!connected || stopped) return Promise.reject(networkError('DISCONNECTED', 'Not connected'));
+    return requestJson(`/api/groups/${encodeURIComponent(message.groupId)}/messages`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(message), signal }, 4500);
+  }
   connect().catch(() => {});
   return {
     connect, send, isConnected: () => connected, onMessage: state.onMessage,
     sendChat: (to, text, messageId) => state.sendChat(send, to, text, messageId),
+    sendGroup: (groupId, text, messageId) => state.sendGroup(sendGroup, groupId, text, messageId),
     disconnect() {
       stopped = true; connected = false; clearTimeout(timer);
       fetch('/clients/current', { method: 'DELETE', keepalive: true }).catch(() => {});

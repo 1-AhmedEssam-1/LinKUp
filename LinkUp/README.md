@@ -1,6 +1,6 @@
 ﻿# LinkUp
 
-A Node.js chat project with PostgreSQL accounts, login sessions and private message history. WebSocket and HTTP short polling share one backend and can communicate with each other.
+A Node.js chat project with PostgreSQL accounts, login sessions, private message history and group chat. WebSocket and HTTP short polling share one backend and can communicate with each other.
 
 ## Start locally
 
@@ -37,14 +37,15 @@ The default port is 3000. Stop an old server with Ctrl+C or change PORT in .env.
 - The same account on another phone sees its history after signing in. User IDs remain stable across reconnects/restarts.
 - Sign out revokes the current device session and closes its sockets. Another device's login remains valid.
 - /metrics displays live active transports and accepted messages per second, after login.
+- Group chat is implemented end to end: create groups with a name and registered usernames (validated inline in the messenger), list/detail groups, and send text or voice over WebSocket, HTTP polling and the existing voice-upload style. The messenger's Groups nav/filter, `+` menu, group creation form, group header/member info and group archive are connected.
 
 Two tabs in one browser profile share cookies and therefore one login. For different users, use separate phones, browser profiles or an incognito context. Switching chat protocols preserves the authenticated account.
 
-The original messenger layout is connected to real profile data, conversation summaries, history, live receiving, server-acknowledged sending and logout. Mock users/messages are removed. Friend requests support send, accept, decline and cancel, with server-side friendship enforcement in both transports. Names travel with message packets and internal IDs are not used as product labels. Mobile back navigation, theme switching, emoji insertion and local archive/unread markers work. Groups and voice recording remain unavailable. Archive/read markers are browser-local preferences, not synchronized server read receipts. Drafts and uncertain send IDs remain in memory; failed sends retain text, and unchanged manual retries reuse the message ID to avoid duplicating a committed message.
+The original messenger layout is connected to real profile data, conversation summaries, history, live receiving, server-acknowledged sending and logout. Mock users/messages are removed. Friend requests support send, accept, decline and cancel, with server-side friendship enforcement in both transports. Names travel with message packets and internal IDs are not used as product labels. Mobile back navigation, theme switching, emoji insertion and local archive/unread markers work. Group chat is fully connected: the `+` menu offers friend requests or group creation, usernames are validated inline before creation, Groups nav/filter and unread badges work, group messages show sender names, and text plus voice are available in both transports. Archive/read markers are browser-local preferences, not synchronized server read receipts. Drafts and uncertain send IDs remain in memory; failed sends retain text, and unchanged manual retries reuse the message ID to avoid duplicating a committed message.
 
 ## PostgreSQL storage
 
-`backend/schema.sql` defines users, sessions, messages, friendships and a message cursor allocator. Database operations use pg connection pooling, bound parameters and asynchronous queries. Message acceptance is transactional: check accepted friendship, deduplicate sender/messageId, allocate a cursor, insert and commit before ACK. A locked cursor row preserves commit order, preventing polling from skipping an earlier message that commits late. Existing messages are retained but are not exposed in chats/inboxes until the accounts explicitly become friends.
+`backend/schema.sql` defines users, sessions, messages, friendships, group chats/members/messages, voice media and a message cursor allocator. Database operations use pg connection pooling, bound parameters and asynchronous queries. Message acceptance is transactional: check authorization, deduplicate sender/messageId, allocate a cursor, insert and commit before ACK. Private messages require an accepted friendship; group messages require current membership. A locked cursor row preserves commit order across private and group messages, preventing polling from skipping an earlier message that commits late. Existing messages are retained but are not exposed in chats/inboxes until the accounts explicitly become friends.
 
 Anonymous POST /clients sessions and JSON-file persistence are retired. No SQLite code is used at runtime except the explicitly invoked legacy importer. Existing SQLite/JSON data files are left intact.
 
@@ -59,7 +60,7 @@ The importer copies users and their existing scrypt hashes from data/linkup.sqli
 ## Tests
 
 ```powershell
-node --experimental-vm-modules --test tests/backend.test.js tests/network.test.js tests/network-browser.test.js tests/migration.test.js tests/frontend.test.js tests/friends.test.js
+node --experimental-vm-modules --test tests/backend.test.js tests/network.test.js tests/network-browser.test.js tests/migration.test.js tests/frontend.test.js tests/friends.test.js tests/groups.test.js
 ```
 
 `npm test` is equivalent when npm is working. If the system npm launcher is missing its files, the installed workspace-local tool can run it with `node .tools/package/bin/npm-cli.js test` (the .tools directory is ignored and not required by the application).
@@ -81,4 +82,4 @@ For exact phone URLs, friend request steps, and Windows firewall troubleshooting
 
 For public deployment, configure HTTPS/WSS and Secure cookies (`COOKIE_SECURE=true`, automatic in NODE_ENV=production), proper secrets, backups, migrations and a shared rate limiter when scaling. Local in-memory authentication throttles are per process and use the direct peer IP, not untrusted proxy headers. A reverse proxy needs an explicit trusted-proxy strategy.
 
-The message cursor lock and in-process WebSocket delivery target the single-server course architecture. Horizontal scaling needs cross-process delivery (for example LISTEN/NOTIFY or a broker) and throughput review; it is not solved just by using PostgreSQL. Clients have no durable offline outgoing outbox. ACK means committed by the server, not read by the recipient. The team still needs group functionality, device rehearsal, Student 3's measured performance comparisons, and a final report. Existing reliability modules are preserved; both browser transports use retry.js.
+The message cursor lock and in-process WebSocket delivery target the single-server course architecture. Horizontal scaling needs cross-process delivery (for example LISTEN/NOTIFY or a broker) and throughput review; it is not solved just by using PostgreSQL. Clients have no durable offline outgoing outbox. ACK means committed by the server, not read by the recipient. The team still needs device rehearsal, Student 3's measured performance comparisons, and a final report. Existing reliability modules are preserved; both browser transports use retry.js.
