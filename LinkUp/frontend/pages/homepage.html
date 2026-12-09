@@ -55,7 +55,7 @@
 
           <label for="registerUsername">Username</label>
           <input id="registerUsername" name="username" type="text" autocomplete="username" placeholder="Enter username" minlength="3" maxlength="30" aria-describedby="usernameHelp" required>
-          <p id="usernameHelp">3–30 characters: letters, numbers, underscore, dot or hyphen.</p>
+          <p id="usernameHelp" class="field-help">3–30 characters: letters, numbers, underscore, dot or hyphen.</p>
 
           <label for="registerPassword">Password</label>
           <div class="password-field">
@@ -63,7 +63,7 @@
             <button class="password-toggle" type="button" aria-label="Show password" data-password-target="registerPassword">Show</button>
           </div>
 
-          <p id="passwordHelp">Use a password or passphrase of 15–128 characters. Spaces are allowed.</p>
+          <p id="passwordHelp" class="field-help">Use a password or passphrase of 15–128 characters. Spaces are allowed.</p>
           <button class="primary-button" id="registerSubmit" type="submit">Sign up</button>
           <p id="registerFeedback" role="status" aria-live="polite"></p>
           <p class="auth-switch">Already have an account? <button type="button" data-switch-tab="login">Sign in</button></p>

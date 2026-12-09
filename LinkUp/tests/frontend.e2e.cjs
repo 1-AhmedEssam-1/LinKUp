@@ -137,10 +137,15 @@ test('HTTP phone layout, automatic offline recovery, unread markers and exact te
     await send(b, 'Reply from phone');
     await b.screenshot({ path: 'test-results/messenger-mobile.png' });
     await expect(a.locator('.message-bubble').filter({ hasText: 'Reply from phone' })).toHaveCount(1);
-    await b.getByRole('button', { name: 'Archive conversation', exact: true }).click();
-    await b.getByRole('button', { name: 'Back to conversations' }).click();
+    await b.getByRole('button', { name: 'Conversation actions', exact: true }).click();
+    await b.locator('#archiveConversation').click();
     await b.getByRole('tab', { name: 'Archive', exact: true }).click();
     await expect(b.getByRole('button', { name: `Chat with ${alice.user.username}`, exact: true })).toBeVisible();
+    await send(a, 'Archived unread message');
+    await expect(b.locator('#archiveUnreadCount')).toHaveText('1');
+    await expect(b.locator('#chatUnreadCount')).toBeHidden();
+    await b.getByRole('button', { name: `Chat with ${alice.user.username}`, exact: true }).click();
+    await expect(b.locator('#archiveUnreadCount')).toBeHidden();
   } finally { await aContext.close(); await bContext.close(); }
 });
 
@@ -253,7 +258,8 @@ test('group creation validates usernames inline, shows sender names, history, in
     await expect(a.locator('.message-bubble').filter({ hasText: 'Reply from Bob' })).toHaveCount(1);
     await expect(a.locator('.message-row').filter({ hasText: 'Reply from Bob' }).locator('.message-sender')).toHaveText('GroupBob');
 
-    await a.locator('#archiveConversation').click();
+    await a.getByRole('button', { name: 'Conversation actions', exact: true }).click();
+    await a.locator('#groupInfoAction').click();
     await expect(a.locator('#groupInfoDialog')).toBeVisible();
     await expect(a.locator('#groupInfoMeta')).toContainText('Owner GroupAlice');
     await expect(a.locator('#groupInfoMembers')).toContainText('GroupBob');
@@ -273,9 +279,10 @@ test('group creation validates usernames inline, shows sender names, history, in
     await expect(a.locator('.message-bubble').filter({ hasText: 'Reply from Bob' })).toHaveCount(1);
     await expect(a.locator('.message-bubble audio')).toHaveCount(1);
 
-    await a.locator('#archiveConversation').click();
+    await a.getByRole('button', { name: 'Conversation actions', exact: true }).click();
+    await a.locator('#groupInfoAction').click();
+    await expect(a.locator('#groupInfoDialog')).toBeVisible();
     await a.locator('#archiveGroup').click();
-    await a.locator('#closeGroupInfo').click();
     await a.getByRole('tab', { name: 'Archive', exact: true }).click();
     await expect(a.getByRole('button', { name: 'Open group Study Group', exact: true })).toBeVisible();
     expect(errors).toEqual([]);

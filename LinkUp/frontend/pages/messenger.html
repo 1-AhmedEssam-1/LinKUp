@@ -70,7 +70,7 @@
           <button class="filter-tab active" type="button" role="tab" aria-selected="true" data-filter="chats">Chats</button>
           <button class="filter-tab" type="button" role="tab" aria-selected="false" data-filter="groups">Groups</button>
           <button class="filter-tab" type="button" role="tab" aria-selected="false" data-filter="unread">Unread</button>
-          <button class="filter-tab" type="button" role="tab" aria-selected="false" data-filter="archive">Archive</button>
+          <button class="filter-tab" type="button" role="tab" aria-selected="false" data-filter="archive">Archive <b class="tab-badge" id="archiveUnreadCount" aria-hidden="true" hidden>0</b></button>
         </div>
         <p class="sidebar-status" id="sidebarStatus" role="status">Loading people…</p>
         <div class="conversation-list" id="conversationList"></div>
@@ -80,7 +80,13 @@
           <button class="back-button" id="backButton" type="button" aria-label="Back to conversations">←</button>
           <span class="avatar" id="chatAvatar" aria-hidden="true">…</span>
           <div class="chat-person"><strong id="chatName">Choose a conversation</strong><span id="chatStatus">Sign in to connect</span></div>
-          <button class="chat-menu" id="archiveConversation" type="button" aria-label="Archive conversation" title="Archive conversation" disabled>⋯</button>
+          <div class="chat-menu-wrap">
+            <button class="chat-menu" id="chatMenuButton" type="button" aria-label="Conversation actions" title="Conversation actions" aria-haspopup="menu" aria-expanded="false" disabled>⋯</button>
+            <div class="new-menu chat-menu-pop" id="chatMenuPop" role="menu" aria-label="Conversation actions" hidden>
+              <button type="button" role="menuitem" id="groupInfoAction" hidden>Group information</button>
+              <button type="button" role="menuitem" id="archiveConversation" disabled>Archive conversation</button>
+            </div>
+          </div>
         </header>
         <div class="message-area" id="messageArea">
           <button class="history-button" id="olderMessages" type="button" hidden>Load earlier messages</button>

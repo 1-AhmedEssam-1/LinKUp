@@ -107,6 +107,12 @@ export function createChatState(me, { read = {}, archived = [], groupRead = {}, 
       for (const id of groups.keys()) total += this.groupUnread(id);
       return total;
     },
+    archiveUnreadTotal() {
+      let total = 0;
+      for (const id of archives) total += this.unread(id);
+      for (const id of groupArchives) total += this.groupUnread(id);
+      return total;
+    },
     isArchived(peer) { return archives.has(peer); },
     toggleArchive(peer) { if (archives.has(peer)) archives.delete(peer); else archives.add(peer); },
     isGroupArchived(id) { return groupArchives.has(id); },

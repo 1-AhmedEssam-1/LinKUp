@@ -103,19 +103,53 @@ function updateComposer() {
   input.disabled = !current || pending.has(key) || voiceUploads.has(key) || recording;
   element('emojiButton').disabled = input.disabled;
   element('sendMessage').disabled = input.disabled || !connection?.isConnected() || !input.value.trim();
-  element('archiveConversation').disabled = !current;
   element('composerStatus').textContent = key ? statuses.get(key) || '' : '';
-  if (current) {
-    if (current.type === 'group') {
-      element('archiveConversation').title = 'Group information';
-      element('archiveConversation').setAttribute('aria-label', 'Group information');
-    } else {
-      const archived = state.isArchived(current.id);
-      element('archiveConversation').title = archived ? 'Unarchive conversation' : 'Archive conversation';
-      element('archiveConversation').setAttribute('aria-label', archived ? 'Unarchive conversation' : 'Archive conversation');
+  updateChatMenu();
+  updateVoiceUI();
+}
+function updateChatMenu() {
+  const trigger = element('chatMenuButton');
+  const archive = element('archiveConversation');
+  const info = element('groupInfoAction');
+  const current = active();
+  trigger.disabled = !current;
+  if (!current) {
+    info.hidden = true;
+    archive.disabled = true;
+    archive.textContent = 'Archive conversation';
+    archive.setAttribute('aria-label', 'Archive conversation');
+    closeChatMenu();
+    return;
+  }
+  const group = current.type === 'group';
+  info.hidden = !group;
+  const archived = group ? state.isGroupArchived(current.id) : state.isArchived(current.id);
+  archive.disabled = false;
+  archive.textContent = archived ? (group ? 'Unarchive group' : 'Unarchive conversation')
+    : (group ? 'Archive group' : 'Archive conversation');
+  archive.setAttribute('aria-label', archive.textContent);
+}
+function closeChatMenu() {
+  element('chatMenuPop').hidden = true;
+  element('chatMenuButton').setAttribute('aria-expanded', 'false');
+}
+function toggleActiveArchive(type, id) {
+  const wasArchived = type === 'group' ? state.isGroupArchived(id) : state.isArchived(id);
+  if (type === 'group') state.toggleGroupArchive(id); else state.toggleArchive(id);
+  persistPreferences();
+  closeChatMenu();
+  if (!wasArchived) {
+    const current = active();
+    if (current && current.type === type && current.id === id) {
+      state.select(null);
+      input.value = '';
+      dashboard.classList.remove('chat-open');
+      const dialog = element('groupInfoDialog');
+      if (type === 'group' && dialog.open) dialog.close();
+      renderThread(false);
     }
   }
-  updateVoiceUI();
+  updateChatMenu(); renderSidebar(); updateComposer();
 }
 function setVoiceDraft(key, draft) {
   const old = voiceDrafts.get(key); if (old) URL.revokeObjectURL(old.url);
@@ -231,12 +265,18 @@ function renderSidebar() {
       ? 'No friends yet. Use + to send a friend request. Chat starts after they accept.' : 'No people match your search.';
     list.append(empty);
   }
-  const unread = [...state.users.keys()].reduce((total, id) => total + state.unread(id), 0);
+  const unread = [...state.users.keys()].reduce((total, id) =>
+    state.isArchived(id) ? total : total + state.unread(id), 0);
   const badge = element('chatUnreadCount'); badge.textContent = String(unread); badge.hidden = unread === 0;
   badge.setAttribute('aria-label', `${unread} unread messages`);
-  const groupUnread = [...state.groups.keys()].reduce((total, id) => total + state.groupUnread(id), 0);
+  const groupUnread = [...state.groups.keys()].reduce((total, id) =>
+    state.isGroupArchived(id) ? total : total + state.groupUnread(id), 0);
   const groupBadge = element('groupUnreadCount'); groupBadge.textContent = String(groupUnread);
   groupBadge.hidden = groupUnread === 0; groupBadge.setAttribute('aria-label', `${groupUnread} unread group messages`);
+  const archiveUnread = state.archiveUnreadTotal();
+  const archiveBadge = element('archiveUnreadCount');
+  archiveBadge.textContent = String(archiveUnread); archiveBadge.hidden = archiveUnread === 0;
+  archiveBadge.setAttribute('aria-label', `${archiveUnread} unread archived messages`);
 }
 function renderThread(scrollToBottom = true) {
   const current = active(), key = current?.key, list = element('messageList');
@@ -350,6 +390,7 @@ async function loadHistory(current, older = false) {
 }
 function selectConversation(type, id, showChat = true) {
   if (type === 'group' ? !state.groups.has(id) : !state.users.has(id)) return;
+  closeChatMenu();
   const key = conversationKey(type, id);
   if (recordingKey && recordingKey !== key && voiceRecorder.state !== 'idle') {
     voiceRecorder.cancel(); recordingKey = null;
@@ -486,7 +527,7 @@ function openGroupInfo(id) {
   const archive = element('archiveGroup');
   archive.textContent = state.isGroupArchived(id) ? 'Unarchive group' : 'Archive group';
   archive.onclick = () => {
-    state.toggleGroupArchive(id); persistPreferences(); renderSidebar(); updateComposer();
+    toggleActiveArchive('group', id);
     archive.textContent = state.isGroupArchived(id) ? 'Unarchive group' : 'Archive group';
   };
   if (typeof dialog.showModal === 'function') { if (!dialog.open) dialog.showModal(); } else dialog.setAttribute('open', '');
@@ -529,6 +570,8 @@ newMenu.querySelector('[data-action="group"]').addEventListener('click', async (
 });
 document.addEventListener('click', event => {
   if (!newMenu.hidden && !newMenu.contains(event.target) && event.target !== newButton) closeNewMenu();
+  const chatPop = element('chatMenuPop');
+  if (!chatPop.hidden && !chatPop.contains(event.target) && event.target !== element('chatMenuButton')) closeChatMenu();
 });
 element('cancelGroupButton').addEventListener('click', () => showConversations('chats'));
 element('friendRequestsNav').addEventListener('click', () => { showSection('friends'); refreshContacts(); });
@@ -541,9 +584,23 @@ element('olderMessages').addEventListener('click', () => {
 });
 element('archiveConversation').addEventListener('click', () => {
   const current = active(); if (!current) return;
-  if (current.type === 'group') { openGroupInfo(current.id); return; }
-  state.toggleArchive(current.id); persistPreferences(); renderSidebar(); updateComposer();
+  toggleActiveArchive(current.type, current.id);
 });
+element('chatMenuButton').addEventListener('click', event => {
+  event.stopPropagation();
+  if (!active()) return;
+  const popup = element('chatMenuPop');
+  const open = popup.hidden;
+  popup.hidden = !open;
+  element('chatMenuButton').setAttribute('aria-expanded', String(open));
+  if (open) element('archiveConversation').focus();
+});
+element('groupInfoAction').addEventListener('click', () => {
+  const current = active();
+  closeChatMenu();
+  if (current?.type === 'group') openGroupInfo(current.id);
+});
+document.addEventListener('keydown', event => { if (event.key === 'Escape') closeChatMenu(); });
 element('closeGroupInfo').addEventListener('click', () => element('groupInfoDialog').close());
 element('emojiButton').addEventListener('click', () => {
   const current = active(); if (!current) return;

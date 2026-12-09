@@ -85,3 +85,20 @@ test('frontend combined unread and search include private chats and groups', asy
   assert.deepEqual(chat.visible('chats', 'bo').map(user => user.id), ['bob']);
   assert.equal(chat.unreadTotal(), 2);
 });
+
+test('frontend archive unread counter totals archived private and group messages', async () => {
+  const create = await state(); const chat = create('alice');
+  chat.addUser({ id: 'bob', username: 'Bob' });
+  chat.addGroup({ id: 'grp', name: 'Study Group', memberCount: 2 });
+  chat.add(msg(1, 'bob')); chat.add(msg(2, 'bob'));
+  chat.add(groupMsg(3));
+  chat.toggleArchive('bob'); chat.toggleGroupArchive('grp');
+  assert.equal(chat.archiveUnreadTotal(), 3);
+  chat.markRead('bob');
+  assert.equal(chat.archiveUnreadTotal(), 1);
+  const restored = create('alice', chat.preferences());
+  restored.addUser({ id: 'bob', username: 'Bob' });
+  restored.addGroup({ id: 'grp', name: 'Study Group', memberCount: 2 });
+  restored.add(groupMsg(3)); restored.add(groupMsg(4));
+  assert.equal(restored.archiveUnreadTotal(), 2);
+});
