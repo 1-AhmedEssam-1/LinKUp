@@ -87,6 +87,7 @@ export function createGroupCreator({ form, nameInput, membersContainer, feedback
     membersContainer.append(wrapper);
     slots.push(slot);
     if (focus) input.focus();
+    if (wrapper.offsetParent) wrapper.scrollIntoView({ block: 'nearest' });
     return slot;
   }
 

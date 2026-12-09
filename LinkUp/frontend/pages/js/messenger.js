@@ -15,6 +15,7 @@ const unconfirmed = new Map();
 let me, state, connection, refreshTimer, initializing = false, closed = false, filter = 'chats';
 let connectionLabel = 'Connecting…';
 let section = 'chats', contactsVersion = 0;
+let sidebarCollapsed = false;
 let previousOutgoing = [];
 const voiceDrafts = new Map(), voiceUploads = new Set(), voiceHints = new Map(), voicePanels = new Set();
 let recordingKey, recordingStarted = 0, recordingTimer, renderedKey;
@@ -46,6 +47,7 @@ const voiceRecorder = createVoiceRecorder({
   },
 });
 const preferenceKey = () => `linkup.chat-preferences.${me.clientId}`;
+const sidebarPreferenceKey = 'linkup.sidebar-collapsed';
 const initials = name => Array.from(name).slice(0, 2).join('').toUpperCase();
 
 const groupCreator = createGroupCreator({
@@ -74,6 +76,22 @@ try { setTheme(localStorage.getItem('linkup-theme'), false); } catch { setTheme(
 function persistPreferences() {
   try { localStorage.setItem(preferenceKey(), JSON.stringify(state.preferences())); } catch {}
 }
+function applySidebarState(collapsed, save = true) {
+  sidebarCollapsed = Boolean(collapsed);
+  document.querySelector('.dashboard-columns').classList.toggle('profile-collapsed', sidebarCollapsed);
+  const toggle = element('profileAvatar');
+  toggle.setAttribute('aria-expanded', String(!sidebarCollapsed));
+  const label = sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar';
+  toggle.setAttribute('aria-label', label);
+  toggle.title = label;
+  if (save) try { localStorage.setItem(sidebarPreferenceKey, sidebarCollapsed ? '1' : '0'); } catch {}
+}
+const canCollapseSidebar = () => window.matchMedia('(min-width: 901px)').matches;
+try { applySidebarState(localStorage.getItem(sidebarPreferenceKey) === '1', false); }
+catch { applySidebarState(false, false); }
+element('profileAvatar').addEventListener('click', () => {
+  if (canCollapseSidebar()) applySidebarState(!sidebarCollapsed);
+});
 function viewing() {
   return Boolean(active()) && document.visibilityState === 'visible' &&
     (!window.matchMedia('(max-width: 700px)').matches || dashboard.classList.contains('chat-open'));
@@ -476,18 +494,21 @@ async function initialize() {
   finally { initializing = false; }
 }
 
+function applySection(value) {
+  if (value !== 'chats' && value !== 'groups') return;
+  section = value;
+  document.querySelector('.nav-item[data-section="Chats"]').classList.toggle('active', value === 'chats');
+  document.querySelector('.nav-item[data-section="Groups"]').classList.toggle('active', value === 'groups');
+  element('friendRequestsNav').classList.remove('active');
+  element('sectionTitle').textContent = value === 'groups' ? 'Groups' : 'Chats';
+}
 function setFilter(value, render = true) {
   filter = value;
   document.querySelectorAll('.filter-tab').forEach(tab => {
     const on = tab.dataset.filter === value;
     tab.classList.toggle('active', on); tab.setAttribute('aria-selected', String(on));
   });
-  if (value === 'chats' || value === 'groups') {
-    section = value;
-    document.querySelector('.nav-item[data-section="Chats"]').classList.toggle('active', value === 'chats');
-    document.querySelector('.nav-item[data-section="Groups"]').classList.toggle('active', value === 'groups');
-    element('sectionTitle').textContent = value === 'groups' ? 'Groups' : 'Chats';
-  }
+  applySection(value);
   if (render) renderSidebar();
 }
 function showConversations(which) {

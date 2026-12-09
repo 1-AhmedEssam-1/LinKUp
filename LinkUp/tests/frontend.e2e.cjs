@@ -309,3 +309,85 @@ test('group text crosses HTTP polling and WebSocket without duplicates', async (
     await expect(a.locator('.message-bubble').filter({ hasText: 'HTTP group text' })).toHaveCount(1);
   } finally { await ac.close(); await bc.close(); }
 });
+
+test('desktop dashboard expands, collapses the profile rail and scrolls the middle column', async ({ browser }) => {
+  const alice = await account(app, 'LayoutAlice');
+  const context = await signedContext(browser, alice, { viewport: { width: 1440, height: 900 } });
+  try {
+    const page = await context.newPage();
+    const errors = []; page.on('pageerror', error => errors.push(error.message));
+    await page.goto(messenger() + '?protocol=http');
+    await expect(page.locator('#connectionStatus')).toHaveText('Connected');
+
+    const layout = await page.evaluate(() => ({
+      viewport: innerWidth,
+      width: document.querySelector('.messenger-dashboard').getBoundingClientRect().width,
+      rail: document.querySelector('#profileSidebar').getBoundingClientRect().width,
+      middle: document.querySelector('.conversation-sidebar').getBoundingClientRect().width,
+      chat: document.querySelector('.active-chat').getBoundingClientRect().width,
+    }));
+    expect(layout.width).toBeGreaterThanOrEqual(layout.viewport - 40);
+    expect(layout.width).toBeLessThanOrEqual(1800);
+    expect(layout.rail).toBeGreaterThan(150);
+
+    await page.locator('#profileAvatar').click();
+    await expect(page.locator('.dashboard-columns')).toHaveClass(/profile-collapsed/);
+    await expect(page.locator('#profileAvatar')).toHaveAttribute('aria-expanded', 'false');
+    await expect.poll(() => page.locator('#profileSidebar').evaluate(element => element.getBoundingClientRect().width))
+      .toBeLessThan(100);
+    const collapsed = await page.evaluate(() => ({
+      middle: document.querySelector('.conversation-sidebar').getBoundingClientRect().width,
+      chat: document.querySelector('.active-chat').getBoundingClientRect().width,
+    }));
+    expect(Math.abs(collapsed.middle - layout.middle)).toBeLessThan(5);
+    expect(collapsed.chat).toBeGreaterThan(layout.chat + 100);
+    await expect(page.locator('#profileName')).toBeHidden();
+    await expect(page.locator('.nav-item[data-section="Chats"] .nav-icon')).toBeVisible();
+
+    await page.reload();
+    await expect(page.locator('#connectionStatus')).toHaveText('Connected');
+    await expect(page.locator('.dashboard-columns')).toHaveClass(/profile-collapsed/);
+    await expect(page.locator('#profileAvatar')).toHaveAttribute('aria-expanded', 'false');
+
+    await page.locator('#profileAvatar').click();
+    await expect(page.locator('.dashboard-columns')).not.toHaveClass(/profile-collapsed/);
+    await expect(page.locator('#profileAvatar')).toHaveAttribute('aria-expanded', 'true');
+
+    await page.locator('.filter-tab[data-filter="groups"]').click();
+    await expect(page.locator('.nav-item[data-section="Groups"]')).toHaveClass(/active/);
+    await expect(page.locator('.nav-item[data-section="Chats"]')).not.toHaveClass(/active/);
+    await expect(page.locator('.nav-item[data-section="Friend Requests"]')).not.toHaveClass(/active/);
+    await expect(page.locator('#sectionTitle')).toHaveText('Groups');
+    await page.locator('.filter-tab[data-filter="chats"]').click();
+    await expect(page.locator('.nav-item[data-section="Chats"]')).toHaveClass(/active/);
+    await expect(page.locator('.nav-item[data-section="Groups"]')).not.toHaveClass(/active/);
+    await expect(page.locator('#sectionTitle')).toHaveText('Chats');
+
+    const listScroll = await page.evaluate(() => {
+      const list = document.querySelector('#conversationList');
+      for (let index = 0; index < 40; index++) {
+        const card = document.createElement('button');
+        card.type = 'button'; card.className = 'conversation-card';
+        card.innerHTML = `<span class="avatar">P${index}</span><span class="conversation-copy"><span class="conversation-name">Person ${index}</span></span>`;
+        list.append(card);
+      }
+      const before = list.scrollTop; list.scrollTop = list.scrollHeight;
+      return { scrollable: list.scrollHeight > list.clientHeight, moved: list.scrollTop > before };
+    });
+    expect(listScroll).toEqual({ scrollable: true, moved: true });
+
+    await openCreateGroup(page);
+    const groupScroll = await page.evaluate(() => {
+      const panel = document.querySelector('#groupPanel'), members = document.querySelector('#groupMembers');
+      for (let index = 0; index < 40; index++) {
+        const member = document.createElement('div'); member.className = 'group-member';
+        member.innerHTML = `<input type="text" placeholder="Member ${index}"><p class="member-status">Potential member ${index}</p>`;
+        members.append(member);
+      }
+      const before = panel.scrollTop; panel.scrollTop = panel.scrollHeight;
+      return { scrollable: panel.scrollHeight > panel.clientHeight, moved: panel.scrollTop > before };
+    });
+    expect(groupScroll).toEqual({ scrollable: true, moved: true });
+    expect(errors).toEqual([]);
+  } finally { await context.close(); }
+});

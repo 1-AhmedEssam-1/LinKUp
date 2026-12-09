@@ -19,17 +19,17 @@
   </header>
   <main class="messenger-dashboard" aria-busy="true">
     <div class="dashboard-columns">
-      <aside class="profile-sidebar">
+      <aside class="profile-sidebar" id="profileSidebar">
         <div class="profile-card">
-          <div class="avatar avatar-current" id="profileAvatar" aria-hidden="true">…</div>
+          <button class="avatar avatar-current profile-toggle" id="profileAvatar" type="button" aria-controls="profileSidebar" aria-expanded="true" aria-label="Collapse sidebar" title="Collapse sidebar">…</button>
           <div><strong id="profileName">Loading account…</strong><span id="connectionStatus" role="status">Connecting…</span></div>
         </div>
         <nav class="primary-nav" aria-label="Messenger navigation">
-          <button class="nav-item active" type="button" data-section="Chats"><img class="nav-icon" src="../Assets/comment.png" alt="">Chats <b class="nav-badge unread-counter" id="chatUnreadCount" hidden>0</b></button>
-          <button class="nav-item" type="button" data-section="Groups"><img class="nav-icon" src="../Assets/people.png" alt="">Groups <b class="nav-badge" id="groupUnreadCount" hidden>0</b></button>
-          <button class="nav-item" id="friendRequestsNav" type="button" data-section="Friend Requests"><img class="nav-icon" src="../Assets/interview.png" alt="">Friend Requests <b class="nav-badge" id="friendRequestCount" hidden>0</b></button>
+          <button class="nav-item active" type="button" data-section="Chats" title="Chats"><img class="nav-icon" src="../Assets/comment.png" alt="">Chats <b class="nav-badge unread-counter" id="chatUnreadCount" hidden>0</b></button>
+          <button class="nav-item" type="button" data-section="Groups" title="Groups"><img class="nav-icon" src="../Assets/people.png" alt="">Groups <b class="nav-badge unread-counter" id="groupUnreadCount" hidden>0</b></button>
+          <button class="nav-item" id="friendRequestsNav" type="button" data-section="Friend Requests" title="Friend requests"><img class="nav-icon" src="../Assets/interview.png" alt="">Friend Requests <b class="nav-badge" id="friendRequestCount" hidden>0</b></button>
         </nav>
-        <button class="logout-button" id="logoutButton" type="button" aria-label="Log out">↪ Log out</button>
+        <button class="logout-button" id="logoutButton" type="button" aria-label="Log out" title="Log out">↪ Log out</button>
       </aside>
       <aside class="conversation-sidebar">
         <header class="conversation-header">
