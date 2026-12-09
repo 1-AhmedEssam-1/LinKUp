@@ -21,7 +21,16 @@ async function openDatabase({ connectionString = process.env.DATABASE_URL, initi
     await pool.query('SELECT 1');
     if (initialize) await initializeSchema(pool);
     return pool;
-  } catch (error) { await pool.end(); throw error; }
+  } catch (error) {
+    await pool.end();
+    if (error.code === 'ECONNREFUSED') {
+      const target = new (require('pg').Client)(pool.options).connectionParameters;
+      const failure = new Error(`PostgreSQL is not accepting connections at ${target.host}:${target.port}. Start PostgreSQL and check PGHOST/PGPORT (or DATABASE_URL).`);
+      failure.code = 'DATABASE_UNAVAILABLE';
+      throw failure;
+    }
+    throw error;
+  }
 }
 async function transaction(database, work) {
   const client = await database.connect();

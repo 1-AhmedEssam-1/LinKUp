@@ -80,7 +80,7 @@ if (require.main === module) {
     process.once('SIGINT', stop); process.once('SIGTERM', stop);
   })().catch(error => {
     console.error(error.code === 'EADDRINUSE' ? 'Port already in use. Stop the old server or change PORT in .env.'
-      : `Cannot start LinkUp: ${error.code || error.message}`);
+      : `Cannot start LinkUp: ${error.code === 'DATABASE_UNAVAILABLE' ? error.message : error.code || error.message}`);
     process.exitCode = 1;
   });
 }

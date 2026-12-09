@@ -13,10 +13,20 @@
     <a class="messenger-brand" href="messenger.html" aria-label="LinkUp Messenger">
       <img src="../Assets/LOGO.png" alt="LinkUp logo"><span>LinkUp</span>
     </a>
+    <div class="topbar-actions">
+    <button class="theme-toggle metrics-toggle" id="metricsToggle" type="button" aria-label="Server statistics" title="Server statistics" aria-haspopup="dialog"><span aria-hidden="true">▥</span></button>
     <button class="theme-toggle messenger-theme" id="themeToggle" type="button" aria-label="Switch theme">
       <span class="theme-icon" aria-hidden="true">☀</span><span class="theme-text">Light theme</span>
     </button>
+    </div>
   </header>
+  <dialog id="metricsDialog" class="metrics-dialog" aria-labelledby="metricsTitle">
+    <header><h2 id="metricsTitle">Server statistics</h2><button id="closeMetrics" type="button" class="friend-action secondary" aria-label="Close statistics">✕</button></header>
+    <p id="metricsStatus" role="status">Loading statistics…</p>
+    <dl id="metricsValues" class="metrics-grid"></dl>
+    <p class="metrics-note">Live totals cover this server run and reset when it restarts. Connections count devices/sessions, not unique people. HTTP activity expires after 8 seconds without polling.</p>
+    <p class="metrics-note">Processing time measures server validation and database storage. It excludes network travel and recipient delivery.</p>
+  </dialog>
   <main class="messenger-dashboard" aria-busy="true">
     <div class="dashboard-columns">
       <aside class="profile-sidebar" id="profileSidebar">
@@ -128,5 +138,6 @@
     </div>
   </dialog>
   <script type="module" src="js/messenger.js"></script>
+  <script type="module" src="js/metrics-panel.js"></script>
 </body>
 </html>

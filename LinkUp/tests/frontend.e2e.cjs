@@ -34,6 +34,27 @@ test('voice attachment crosses HTTP and WebSocket and audio stays private', asyn
     expect(errors).toEqual([]);
   } finally { await ac.close(); await bc.close(); }
 });
+test('statistics panel shows live server data on mobile, closes and restores focus', async ({ browser }) => {
+  const user = await account(app, 'MetricsUser');
+  const context = await signedContext(browser, user, { viewport: { width: 390, height: 844 } });
+  try {
+    const page = await context.newPage();
+    await page.goto(messenger() + '?protocol=http');
+    await expect(page.locator('#profileName')).toHaveText(user.user.username);
+    await page.getByRole('button', { name: 'Server statistics', exact: true }).click();
+    await expect(page.getByRole('dialog', { name: 'Server statistics' })).toBeVisible();
+    await expect(page.locator('#metricsStatus')).toContainText('Live');
+    await expect(page.locator('[data-metric="httpPollingClients"]')).not.toHaveText('0');
+    await expect(page.locator('[data-metric="acceptedMessages"]')).toHaveText(String(app.service.metrics().acceptedMessages));
+    const fits = await page.locator('#metricsDialog').evaluate(el => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().right <= innerWidth);
+    expect(fits).toBe(true);
+    await page.keyboard.press('Escape'); await expect(page.locator('#metricsDialog')).not.toBeVisible();
+    await expect(page.locator('#metricsToggle')).toBeFocused();
+    await page.getByRole('button', { name: 'Server statistics', exact: true }).click();
+    await expect(page.locator('#metricsStatus')).toContainText('Live');
+    await page.getByRole('button', { name: 'Close statistics' }).click();
+  } finally { await context.close(); }
+});
 const messenger = () => app.base + '/frontend/pages/messenger.html';
 async function signedContext(browser, session, options = {}) {
   const context = await browser.newContext(options);

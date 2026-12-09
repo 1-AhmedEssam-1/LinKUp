@@ -4,19 +4,30 @@ function createService(store, options = {}) {
   const events = new EventEmitter();
   const connections = createConnections(options);
   let accepted = 0, previousAccepted = 0, lastSample = Date.now(), rate = 0;
+  const started = performance.now();
+  let duplicateRetries = 0, failedSends = 0, processingTotal = 0, processed = 0;
+  async function measure(work) {
+    const start = performance.now();
+    try {
+      const result = await work();
+      if (result.duplicate) duplicateRetries++;
+      return result;
+    } catch (error) { failedSends++; throw error; }
+    finally { processingTotal += performance.now() - start; processed++; }
+  }
   return {
     store, events, connections,
     authenticate(token) { return store.authenticate(token); },
     notifyFriends(participants) { events.emit('friends', participants); },
     notifyGroups(participants) { events.emit('groups', participants); },
     async send(session, packet) {
-      const result = await store.accept(session.clientId, packet);
+      const result = await measure(() => store.accept(session.clientId, packet));
       if (!result.duplicate) { accepted++; events.emit('message', result.message); }
       return { type: 'ack', messageId: packet.messageId, status: 'sent', id: result.message.id, duplicate: result.duplicate,
         ...(result.message.kind === 'voice' ? { message: result.message } : {}) };
     },
     async sendGroup(session, packet) {
-      const result = await store.groups.accept(session.clientId, packet);
+      const result = await measure(() => store.groups.accept(session.clientId, packet));
       if (!result.duplicate) {
         accepted++;
         events.emit('group_message', { message: result.message, recipients: result.recipients });
@@ -38,7 +49,10 @@ function createService(store, options = {}) {
     },
     metrics() {
       return { type: 'metrics', ...connections.metrics(), acceptedMessages: accepted,
-        acceptedMessagesPerSecond: rate, uptimeSeconds: Math.floor(process.uptime()) };
+        acceptedMessagesPerSecond: rate, uptimeSeconds: Math.floor((performance.now() - started) / 1000),
+        duplicateRetries, failedSends, processingSamples: processed,
+        averageProcessingMs: processed ? Number((processingTotal / processed).toFixed(2)) : null,
+        memoryRssMiB: Number((process.memoryUsage().rss / 1048576).toFixed(1)) };
     },
   };
 }

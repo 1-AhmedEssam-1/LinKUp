@@ -80,6 +80,8 @@ For exact phone URLs, friend request steps, and Windows firewall troubleshooting
 
 ## Deployment and remaining project work
 
+The messenger has a Server statistics icon beside the theme button. Its authenticated dialog refreshes once per second while open and visible; closing it stops polling. It displays device/session connections by protocol, unique accepted private/group messages, sampled message rate, duplicate retries avoided, failed storage attempts, average processing time, process RSS memory and server uptime. Counts reset on server restart. Processing time includes storage validation and PostgreSQL work (including failed and duplicate attempts); it is not network RTT or recipient delivery time. The panel does not create a chat connection or generate benchmark messages.
+
 For public deployment, configure HTTPS/WSS and Secure cookies (`COOKIE_SECURE=true`, automatic in NODE_ENV=production), proper secrets, backups, migrations and a shared rate limiter when scaling. Local in-memory authentication throttles are per process and use the direct peer IP, not untrusted proxy headers. A reverse proxy needs an explicit trusted-proxy strategy.
 
 The message cursor lock and in-process WebSocket delivery target the single-server course architecture. Horizontal scaling needs cross-process delivery (for example LISTEN/NOTIFY or a broker) and throughput review; it is not solved just by using PostgreSQL. Clients have no durable offline outgoing outbox. ACK means committed by the server, not read by the recipient. The team still needs device rehearsal, Student 3's measured performance comparisons, and a final report. Existing reliability modules are preserved; both browser transports use retry.js.
