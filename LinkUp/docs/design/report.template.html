@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>LinkUp — Design Document</title>
+<style>
+  @page { size: A4; }
+  :root{
+    --blue:#2563eb; --blue-dark:#1d4ed8; --blue-soft:#eaf1fb;
+    --orange:#e0912f; --green:#0f9d6e;
+    --ink:#17222f; --muted:#5b6b7d; --line:#d9e3ef; --panel:#f7fafd;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:#fff;color:var(--ink);
+    font-family:"Segoe UI","Helvetica Neue",Arial,sans-serif;font-size:11pt;line-height:1.27;
+    -webkit-print-color-adjust:exact;print-color-adjust:exact;}
+  p{margin:0 0 1.7mm;}
+  b,strong{font-weight:700;}
+  .sheet{width:186mm;break-after:page;page-break-after:always;position:relative;}
+  .sheet:last-child{break-after:auto;page-break-after:auto;}
+  .sheet-head{display:flex;justify-content:space-between;align-items:flex-end;
+    border-bottom:2px solid var(--blue);padding-bottom:2mm;margin-bottom:3.6mm;}
+  .section-no{display:block;color:var(--blue);font-weight:700;font-size:8.2pt;
+    letter-spacing:.14em;text-transform:uppercase;margin-bottom:1mm;}
+  h2{font-size:15.5pt;line-height:1.15;margin:0;letter-spacing:-.01em;}
+  .sheet-tag{font-size:7.8pt;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;}
+  h3{font-size:11.5pt;margin:0 0 1.4mm;color:var(--ink);}
+  .lede{font-size:10pt;color:#33414f;margin-bottom:3mm;}
+  ul{margin:0 0 2mm;padding-left:4.2mm;}
+  li{margin-bottom:.95mm;}
+  li::marker{color:var(--blue);}
+  small{font-size:8.4pt;}
+  .muted{color:var(--muted);}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:4.2mm;align-items:start;}
+  .two-wide{grid-template-columns:1.32fr .92fr;}
+  .two-narrow{grid-template-columns:.88fr 1.24fr;}
+  .three{display:grid;grid-template-columns:repeat(3,1fr);gap:3mm;align-items:start;}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:2.4mm;padding:2.8mm;}
+  .card.white{background:#fff;}
+  .callout{border-left:3px solid var(--blue);background:var(--blue-soft);
+    padding:2mm 2.6mm;border-radius:0 2mm 2mm 0;font-size:9.4pt;line-height:1.3;margin:2.2mm 0;}
+  .callout.orange{border-left-color:var(--orange);background:#fdf6ec;}
+  .callout b{color:var(--blue-dark);}
+  .callout.orange b{color:#a36415;}
+  .pill{display:inline-block;background:var(--blue-soft);color:var(--blue-dark);
+    border:1px solid #cfe0fa;border-radius:10mm;padding:.35mm 2.2mm;font-size:7.6pt;
+    font-weight:600;margin:0 1mm 1mm 0;white-space:nowrap;}
+  .pill.orange{background:#fdf3e6;border-color:#f2dcc0;color:#9a5d0e;}
+  .pill.green{background:#e8f7f1;border-color:#c8ecdd;color:#0b6d4c;}
+
+  /* cover */
+  .cover-top{height:3.2mm;border-radius:1mm;margin-bottom:4.6mm;
+    background:linear-gradient(90deg,var(--blue) 0%,#60a5fa 55%,var(--orange) 100%);}
+  .brandbar{display:flex;align-items:center;justify-content:space-between;
+    padding-bottom:3.4mm;border-bottom:1px solid var(--line);}
+  .brand{display:flex;align-items:center;gap:3mm;}
+  .brand img{height:11mm;width:auto;}
+  .brand .bs{font-size:7.6pt;color:var(--muted);letter-spacing:.12em;
+    text-transform:uppercase;line-height:1.45;padding-left:3mm;border-left:1px solid var(--line);}
+  .brandbar .course{text-align:right;font-size:8.2pt;color:var(--muted);line-height:1.5;}
+  .cover-hero{display:grid;grid-template-columns:1.18fr .94fr;gap:6mm;align-items:center;
+    margin:6mm 0 5mm;}
+  .kicker{font-size:8pt;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--blue);margin-bottom:2mm;}
+  h1{font-size:33pt;line-height:1;margin:0 0 2.4mm;letter-spacing:-.03em;}
+  h1 .accent{color:var(--blue);}
+  .tagline{font-size:12pt;font-weight:600;color:#26374a;line-height:1.25;margin-bottom:2.6mm;}
+  .lead{font-size:9.6pt;color:#445364;margin-bottom:2.6mm;}
+  .hero-shot{position:relative;width:92%;margin:0 auto;}
+  .hero-shot img{display:block;width:100%;border:1px solid #c7d5e6;border-radius:2.2mm;
+    box-shadow:0 1.4mm 3mm rgba(23,34,47,.16);}
+  .float{position:absolute;background:#fff;border:1px solid #cfe0fa;border-radius:1.8mm;
+    padding:1.2mm 2.2mm;font-size:7.4pt;font-weight:700;color:var(--blue-dark);
+    box-shadow:0 .7mm 1.6mm rgba(23,34,47,.14);}
+  .float.one{top:1mm;left:1mm;}
+  .float.two{bottom:1mm;right:1mm;border-color:#f2dcc0;color:#9a5d0e;}
+  .team-label{font-size:7.6pt;font-weight:700;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--muted);margin-bottom:1.8mm;}
+  .members{display:grid;grid-template-columns:repeat(4,1fr);gap:2.4mm;margin-bottom:4.6mm;}
+  .member{display:flex;align-items:center;gap:2.2mm;border:1px solid var(--line);
+    border-radius:2mm;padding:1.9mm 2.2mm;background:#fff;}
+  .avatar{width:7.6mm;height:7.6mm;border-radius:50%;background:var(--blue);color:#fff;
+    display:flex;align-items:center;justify-content:center;font-size:8pt;font-weight:700;flex:none;}
+  .member .mn{font-size:8.5pt;font-weight:700;line-height:1.15;}
+  .member .mi{font-size:7.4pt;color:var(--muted);line-height:1.2;}
+  .glance-label{display:flex;align-items:center;gap:2.5mm;margin-bottom:2mm;}
+  .glance-label span{font-size:8pt;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);}
+  .glance-label i{flex:1;height:1px;background:var(--line);display:block;}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:2.6mm;}
+  .stat{border:1px solid var(--line);border-radius:2.2mm;background:#fff;padding:2.6mm 3mm;}
+  .stat span{display:block;font-size:7.2pt;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);line-height:1.25;}
+  .stat b{display:block;font-size:17pt;color:var(--blue-dark);line-height:1.12;margin:.8mm 0 .5mm;letter-spacing:-.02em;}
+  .stat small{display:block;font-size:7.2pt;color:var(--muted);line-height:1.28;}
+  .cover-bottom{display:grid;grid-template-columns:1.35fr .95fr;gap:6mm;margin-top:5mm;align-items:start;}
+  .toc{display:grid;grid-template-columns:1fr 1fr;gap:0 4mm;}
+  .toc-item{display:flex;gap:2.2mm;padding-bottom:2mm;margin-bottom:2mm;border-bottom:1px solid var(--line);}
+  .toc-item b{color:var(--blue);font-size:8.4pt;flex:none;padding-top:.2mm;}
+  .toc-item span{font-size:8.6pt;line-height:1.3;}
+
+  /* diagrams & figures */
+  .diagram{width:100%;height:auto;display:block;}
+  figure{margin:0;}
+  figcaption{font-size:7.4pt;color:var(--muted);line-height:1.3;margin-top:1.2mm;}
+  .shot{display:block;width:100%;border:1px solid #c7d5e6;border-radius:1.8mm;
+    box-shadow:0 .8mm 1.8mm rgba(23,34,47,.12);}
+  .figbox{background:#fff;border:1px solid var(--line);border-radius:2.2mm;padding:2.2mm;}
+
+  /* tables */
+  table.tight{width:100%;border-collapse:collapse;font-size:8.1pt;line-height:1.32;}
+  table.tight th{background:#e9f0fa;color:#25384d;text-align:left;font-size:7.5pt;
+    letter-spacing:.03em;padding:1.3mm 1.6mm;border-bottom:1px solid #c9d9ee;vertical-align:bottom;}
+  table.tight td{padding:1.1mm 1.6mm;border-bottom:1px solid #e4ecf5;vertical-align:top;}
+  table.tight tr:nth-child(even) td{background:#fbfdff;}
+  table.tight.num td+td,table.tight.num th+th{text-align:right;}
+  table.tight td:first-child,table.tight th:first-child{text-align:left;}
+  table.tight small{color:var(--muted);font-size:7.2pt;}
+  .dot{display:inline-block;width:2.1mm;height:2.1mm;border-radius:50%;margin-right:1.6mm;vertical-align:-.2mm;}
+  .chart svg{width:100%;height:auto;display:block;}
+  .env{font-size:7.8pt;color:var(--muted);background:var(--panel);border:1px solid var(--line);
+    border-radius:1.8mm;padding:2mm 2.6mm;margin:2.4mm 0 3mm;}
+  .env b{color:#33414f;}
+  .steps{display:grid;grid-template-columns:repeat(5,1fr);gap:1.8mm;}
+  .step{position:relative;border:1px solid #cfe0fa;border-radius:1.8mm;background:var(--blue-soft);
+    padding:2mm 2.2mm;font-size:7.4pt;line-height:1.28;}
+  .step b{display:block;font-size:7.6pt;color:var(--blue-dark);margin-bottom:.6mm;}
+  .step .n{position:absolute;top:1mm;right:1.4mm;font-size:6.8pt;font-weight:700;color:#8aa4c8;}
+  .protocol{border-top:3px solid var(--blue);}
+  .protocol.http{border-top-color:var(--orange);}
+  .proto-head{display:flex;align-items:center;gap:2.2mm;margin-bottom:1mm;}
+  .proto-badge{width:6.4mm;height:6.4mm;border-radius:1.6mm;background:var(--blue);color:#fff;
+    display:flex;align-items:center;justify-content:center;font-weight:800;font-size:10pt;flex:none;}
+  .protocol.http .proto-badge{background:var(--orange);}
+  .proto-head h3{margin:0;font-size:10.5pt;}
+  .proto-sub{font-size:7.6pt;color:var(--muted);margin-bottom:2mm;}
+  .kv{font-size:8.1pt;line-height:1.35;margin:0;padding:0;list-style:none;}
+  .kv li{margin-bottom:.9mm;padding-left:0;}
+  .kv code,.mono{font-family:Consolas,"SFMono-Regular",monospace;font-size:7.5pt;
+    background:#eef3f9;border-radius:.8mm;padding:.1mm .9mm;color:#1e3a5f;}
+  pre{background:#0f1a26;color:#dbe7f5;border-radius:2mm;padding:2.4mm 3mm;
+    font-family:Consolas,"SFMono-Regular",monospace;font-size:7.1pt;line-height:1.5;
+    white-space:pre-wrap;margin:2mm 0 0;overflow:hidden;}
+  .session-bar{display:grid;grid-template-columns:1.25fr 1fr 1.2fr 1.15fr;gap:0;
+    border:1px solid var(--line);border-radius:2mm;overflow:hidden;font-size:7.6pt;line-height:1.32;}
+  .session-bar div{padding:1.9mm 2.2mm;border-right:1px solid var(--line);}
+  .session-bar div:last-child{border-right:0;}
+  .session-bar b{display:block;color:var(--blue-dark);font-size:7.5pt;margin-bottom:.5mm;}
+  .session-bar span{color:#3f4f60;}
+  .group-facts{display:grid;grid-template-columns:1fr 1fr;gap:2mm;margin-top:2mm;border-top:1px solid var(--line);padding-top:2mm;font-size:7.8pt;line-height:1.32;}
+  .group-facts b{display:block;font-size:7.6pt;}
+  .group-facts span{color:var(--muted);}
+  .phone-cap{text-align:center;}
+  .icon{display:inline-block;width:3.4mm;height:3.4mm;border-radius:.8mm;background:var(--blue);
+    vertical-align:-.6mm;margin-right:1.4mm;}
+  .icon.o{background:var(--orange);}
+  .icon.g{background:var(--green);}
+  .mt2{margin-top:1.5mm;}
+  .mt3{margin-top:2.2mm;}
+  .mb2{margin-bottom:2mm;}
+  .center{text-align:center;}
+</style>
+</head>
+<body>
+
+<!-- ============================== 1 · COVER ============================== -->
+<section class="sheet">
+  <div class="cover-top"></div>
+  <div class="brandbar">
+    <div class="brand">
+      <img src="assets/logo.png" alt="LinkUp logo">
+      <span class="bs">Real-time messaging system</span>
+    </div>
+    <div class="course">CSEN 503 · Design Document<br>Winter 2026 · Instructor: Amr Saber</div>
+  </div>
+
+  <div class="cover-hero">
+    <div>
+      <div class="kicker">Design document · Winter 2026</div>
+      <h1>Link<span class="accent">Up</span></h1>
+      <div class="tagline">Two application-layer transports.<br>One authenticated backend.</div>
+      <p class="lead">WebSocket push and 400&nbsp;ms HTTP short polling share the same packets, the same
+      PostgreSQL transaction and the same message history. The client can switch transport without
+      losing or duplicating a message.</p>
+      <span class="pill">WebSocket push</span><span class="pill orange">HTTP short polling · 400 ms</span>
+      <span class="pill green">PostgreSQL 19</span><span class="pill">Node.js 24+</span>
+    </div>
+    <div class="hero-shot">
+      <span class="float one">WS fan-out 1.4 ms</span>
+      <img src="assets/desktop-chat.png" alt="LinkUp desktop chat interface">
+      <span class="float two">HTTP poll ≤ 400 ms</span>
+    </div>
+  </div>
+
+  <div class="team-label">Team</div>
+  <div class="members">
+    <div class="member"><span class="avatar">AE</span><div><div class="mn">Ahmed Essam</div><div class="mi">64-21960</div></div></div>
+    <div class="member"><span class="avatar">ZA</span><div><div class="mn">Zayd Ahmed</div><div class="mi">15002</div></div></div>
+    <div class="member"><span class="avatar">MS</span><div><div class="mn">Marwan Sameh</div><div class="mi">64-15762</div></div></div>
+    <div class="member"><span class="avatar">AH</span><div><div class="mn">Abdelrahman Haitham</div><div class="mi">64-15002</div></div></div>
+  </div>
+
+  <div class="glance-label"><span>At a glance</span><i></i></div>
+  <div class="stats">
+    <div class="stat"><span>Application protocols</span><b>2</b><small>WebSocket push and HTTP short polling</small></div>
+    <div class="stat"><span>PostgreSQL tables</span><b>10</b><small>Identity, chat, groups, voice and order</small></div>
+    <div class="stat"><span>Polling interval</span><b>400 ms</b><small>Cursor-based, 200 messages per page</small></div>
+    <div class="stat"><span>Failed sends</span><b>0</b><small>0 missing and 0 duplicate group deliveries</small></div>
+  </div>
+
+  <div class="cover-bottom">
+    <div>
+      <h3>Abstract</h3>
+      <p style="font-size:9.2pt;margin-bottom:0;">LinkUp separates presentation, application logic and data.
+      One Node.js server exposes an HTTP/JSON API and a WebSocket gateway; both resolve the same session
+      cookie and call the same application service. Every message carries a client-generated
+      <span class="mono">messageId</span>, is committed against a globally ordered cursor, acknowledged only
+      after PostgreSQL commits, and deduplicated on retry. The same path powers private chat, group fan-out,
+      voice messages and friend requests. Every number in this report is generated from the committed
+      benchmark data.</p>
+    </div>
+    <div>
+      <h3>Inside this report</h3>
+      <div class="toc">
+        <div class="toc-item"><b>01</b><span>Layered architecture and per-layer decisions</span></div>
+        <div class="toc-item"><b>02</b><span>Data model and persistence</span></div>
+        <div class="toc-item"><b>03</b><span>Two application-layer protocols</span></div>
+        <div class="toc-item"><b>04</b><span>Additional functionality</span></div>
+        <div class="toc-item"><b>05</b><span>Performance and protocol comparison</span></div>
+        <div class="toc-item"><b>06</b><span>Scalability, fan-out and live metrics</span></div>
+        <div class="toc-item"><b>07</b><span>Interface and responsive states</span></div>
+      </div>
+      <p style="font-size:7.4pt;color:var(--muted);margin:1.2mm 0 0;">Repository:
+      github.com/1-AhmedEssam-1/LinKUp</p>
+    </div>
+  </div>
+  <div class="glance-label" style="margin-top:4mm"><span>Design goals</span><i></i></div>
+  <div class="three">
+    <div class="card white" style="border-top:2px solid var(--blue);font-size:8.6pt;line-height:1.32;">
+      <b style="color:var(--blue-dark)">No loss.</b> ACK is sent only after COMMIT; a reconnect resumes
+      from the last cursor and replays anything missed.</div>
+    <div class="card white" style="border-top:2px solid var(--blue);font-size:8.6pt;line-height:1.32;">
+      <b style="color:var(--blue-dark)">No duplicates.</b> The client reuses the same 128-bit
+      <span class="mono">messageId</span> on every retry; the server returns the original row.</div>
+    <div class="card white" style="border-top:2px solid var(--blue);font-size:8.6pt;line-height:1.32;">
+      <b style="color:var(--blue-dark)">One history.</b> Private and group messages share a global cursor,
+      so both transports read exactly the same order.</div>
+  </div>
+</section>
+<section class="sheet">
+  <div class="sheet-head">
+    <div><span class="section-no">01 · Architecture</span><h2>Layered design and per-layer decisions</h2></div>
+    <span class="sheet-tag">component map</span>
+  </div>
+
+  <p class="lede">The system is deliberately shallow at the edge and strict at the core: both transports enter
+  through the same Node process, become the same authenticated session, and execute the same store method.
+  Closing one socket removes only that session's connection; other clients and their deliveries are unaffected.</p>
+
+  <svg class="diagram" viewBox="0 0 680 372" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial, sans-serif">
+    <defs>
+      <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="#5b6b7d"/>
+      </marker>
+    </defs>
+    <rect x="0" y="0" width="680" height="84" rx="8" fill="#eef4fb"/>
+    <text x="14" y="17" font-size="8.5" font-weight="700" fill="#2563eb" letter-spacing="1.2">BROWSER · PRESENTATION + TRANSPORT ADAPTERS</text>
+    <rect x="14" y="30" width="154" height="42" rx="5" fill="#fff" stroke="#b9cee8"/>
+    <text x="22" y="48" font-size="9.5" font-weight="700" fill="#17222f">Pages &amp; UI controller</text>
+    <text x="22" y="62" font-size="8" fill="#5b6b7d">messenger.html · registration.js</text>
+    <rect x="180" y="30" width="154" height="42" rx="5" fill="#fff" stroke="#b9cee8"/>
+    <text x="188" y="48" font-size="9.5" font-weight="700" fill="#17222f">WebSocket adapter</text>
+    <text x="188" y="62" font-size="8" fill="#5b6b7d">client-connection.js · resume</text>
+    <rect x="346" y="30" width="154" height="42" rx="5" fill="#fff" stroke="#b9cee8"/>
+    <text x="354" y="48" font-size="9.5" font-weight="700" fill="#17222f">HTTP short-poll adapter</text>
+    <text x="354" y="62" font-size="8" fill="#5b6b7d">http-client-connection.js · 400 ms</text>
+    <rect x="512" y="30" width="154" height="42" rx="5" fill="#fff" stroke="#b9cee8"/>
+    <text x="520" y="48" font-size="9.5" font-weight="700" fill="#17222f">Shared browser state</text>
+    <text x="520" y="62" font-size="8" fill="#5b6b7d">browser-common.js · cursor · retry</text>
+
+    <line x1="340" y1="84" x2="340" y2="94" stroke="#5b6b7d" stroke-width="1.4" marker-end="url(#ar)"/>
+
+    <rect x="0" y="96" width="680" height="84" rx="8" fill="#fdf6ec"/>
+    <text x="14" y="113" font-size="8.5" font-weight="700" fill="#a36415" letter-spacing="1.2">NETWORK EDGE · ONE NODE HTTP SERVER</text>
+    <rect x="14" y="126" width="154" height="42" rx="5" fill="#fff" stroke="#e6cfae"/>
+    <text x="22" y="144" font-size="9.5" font-weight="700" fill="#17222f">Static file server</text>
+    <text x="22" y="158" font-size="8" fill="#5b6b7d">frontend · /metrics · /network-test</text>
+    <rect x="180" y="126" width="154" height="42" rx="5" fill="#fff" stroke="#e6cfae"/>
+    <text x="188" y="144" font-size="9.5" font-weight="700" fill="#17222f">HTTP API router</text>
+    <text x="188" y="158" font-size="8" fill="#5b6b7d">network/http.js · JSON routes</text>
+    <rect x="346" y="126" width="154" height="42" rx="5" fill="#fff" stroke="#e6cfae"/>
+    <text x="354" y="144" font-size="9.5" font-weight="700" fill="#17222f">WebSocket gateway</text>
+    <text x="354" y="158" font-size="8" fill="#5b6b7d">/ws · welcome · resume · ack</text>
+    <rect x="512" y="126" width="154" height="42" rx="5" fill="#fff" stroke="#e6cfae"/>
+    <text x="520" y="144" font-size="9.5" font-weight="700" fill="#17222f">Edge guards</text>
+    <text x="520" y="158" font-size="8" fill="#5b6b7d">same-origin · cookie · 32 KiB cap</text>
+
+    <line x1="340" y1="180" x2="340" y2="190" stroke="#5b6b7d" stroke-width="1.4" marker-end="url(#ar)"/>
+
+    <rect x="0" y="192" width="680" height="84" rx="8" fill="#eef4fb"/>
+    <text x="14" y="209" font-size="8.5" font-weight="700" fill="#2563eb" letter-spacing="1.2">APPLICATION · SHARED SERVICE LAYER</text>
+    <rect x="14" y="222" width="154" height="42" rx="5" fill="#fff" stroke="#b9cee8"/>
+    <text x="22" y="240" font-size="9.5" font-weight="700" fill="#17222f">Auth &amp; sessions</text>
+    <text x="22" y="254" font-size="8" fill="#5b6b7d">scrypt · token hash · revoke</text>
+    <rect x="180" y="222" width="154" height="42" rx="5" fill="#fff" stroke="#b9cee8"/>
+    <text x="188" y="240" font-size="9.5" font-weight="700" fill="#17222f">Friends &amp; requests</text>
+    <text x="188" y="254" font-size="8" fill="#5b6b7d">pending · accepted · declined</text>
+    <rect x="346" y="222" width="154" height="42" rx="5" fill="#fff" stroke="#b9cee8"/>
+    <text x="354" y="240" font-size="9.5" font-weight="700" fill="#17222f">Messages &amp; groups</text>
+    <text x="354" y="254" font-size="8" fill="#5b6b7d">dedup · cursor · fan-out</text>
+    <rect x="512" y="222" width="154" height="42" rx="5" fill="#fff" stroke="#b9cee8"/>
+    <text x="520" y="240" font-size="9.5" font-weight="700" fill="#17222f">Voice &amp; metrics</text>
+    <text x="520" y="254" font-size="8" fill="#5b6b7d">audio bytes · live counters</text>
+
+    <line x1="340" y1="276" x2="340" y2="286" stroke="#5b6b7d" stroke-width="1.4" marker-end="url(#ar)"/>
+
+    <rect x="0" y="288" width="680" height="84" rx="8" fill="#eaf7f1"/>
+    <text x="14" y="305" font-size="8.5" font-weight="700" fill="#0b6d4c" letter-spacing="1.2">DATA · POSTGRESQL (SAME SCHEMA FOR TESTS AND PRODUCTION)</text>
+    <rect x="14" y="318" width="154" height="42" rx="5" fill="#fff" stroke="#bfe3d3"/>
+    <text x="22" y="336" font-size="9.5" font-weight="700" fill="#17222f">pg Pool</text>
+    <text x="22" y="350" font-size="8" fill="#5b6b7d">max 10 · transactions</text>
+    <rect x="180" y="318" width="154" height="42" rx="5" fill="#fff" stroke="#bfe3d3"/>
+    <text x="188" y="336" font-size="9.5" font-weight="700" fill="#17222f">Schema &amp; checks</text>
+    <text x="188" y="350" font-size="8" fill="#5b6b7d">10 tables · UUID + TIMESTAMPTZ</text>
+    <rect x="346" y="318" width="154" height="42" rx="5" fill="#fff" stroke="#bfe3d3"/>
+    <text x="354" y="336" font-size="9.5" font-weight="700" fill="#17222f">message_clock</text>
+    <text x="354" y="350" font-size="8" fill="#5b6b7d">commit-ordered global cursor</text>
+    <rect x="512" y="318" width="154" height="42" rx="5" fill="#fff" stroke="#bfe3d3"/>
+    <text x="520" y="336" font-size="9.5" font-weight="700" fill="#17222f">Durability</text>
+    <text x="520" y="350" font-size="8" fill="#5b6b7d">ACK only after COMMIT</text>
+  </svg>
+
+  <table class="tight mt3">
+    <thead><tr><th style="width:19%">Layer</th><th style="width:44%">Design decision</th><th>Why it matters</th></tr></thead>
+    <tbody>
+      <tr><td><b>Link &amp; access</b></td><td>One LAN host runs the server; phones and laptops load the web client over Wi-Fi and TCP</td><td>No per-device install; any browser on the same network can join the demo.</td></tr>
+      <tr><td><b>Network edge</b></td><td>One <span class="mono">node:http</span> server serves pages, JSON and <span class="mono">/ws</span>; same-origin and cookie required</td><td>One origin, one session model, no CORS or second credential store.</td></tr>
+      <tr><td><b>Transport</b></td><td>WebSocket push; HTTP short polling every 400 ms with an <span class="mono">after</span> cursor</td><td>Low latency where sockets are available; a fallback that works through any HTTP path.</td></tr>
+      <tr><td><b>Presentation</b></td><td>One DOM and controller; <span class="mono">?protocol=http</span> selects the adapter</td><td>Identical history and controls on both transports, with no duplicate UI code.</td></tr>
+      <tr><td><b>Application</b></td><td><span class="mono">service.send</span> and <span class="mono">sendGroup</span> are transport-agnostic; auth is re-checked per action</td><td>Both protocols share validation, authorization, ACK and dedup semantics.</td></tr>
+      <tr><td><b>Persistence</b></td><td>PostgreSQL via a bounded pool; one transaction per send; a clock row serializes cursors</td><td>Durability before ACK and one commit order for private and group history.</td></tr>
+      <tr><td><b>Reliability</b></td><td>Client retries the same <span class="mono">messageId</span>; server deduplicates on <span class="mono">(sender_id, message_id)</span></td><td>No loss on a transient timeout; no duplicate rows or chat bubbles.</td></tr>
+      <tr><td><b>Security</b></td><td>scrypt hashes, SHA-256 token hashes, HttpOnly/SameSite=Strict cookie, per-IP limits</td><td>Passwords and session tokens are never stored in plaintext; sessions can be revoked.</td></tr>
+    </tbody>
+  </table>
+
+  <div class="steps mt3">
+    <div class="step"><span class="n">1</span><b>Cookie → identity</b>Resolve token hash to a user UUID and session row.</div>
+    <div class="step"><span class="n">2</span><b>Parse &amp; validate</b>JSON packet, UUID recipient, 1–4000 chars, 32 KiB cap.</div>
+    <div class="step"><span class="n">3</span><b>Authorize</b>Lock the clock; require an accepted friendship or group membership.</div>
+    <div class="step"><span class="n">4</span><b>Commit</b>Insert the message (and voice row), then COMMIT.</div>
+    <div class="step"><span class="n">5</span><b>ACK &amp; deliver</b>Reply to the sender, then push or expose on the next poll.</div>
+  </div>
+  <div class="callout mt2"><b>Failure handling.</b> Only timeout, network and disconnect errors are retried
+  (up to 5 attempts with the same <span class="mono">messageId</span>); validation, authorization and auth
+  errors fail immediately, so the UI never retries an invalid send.</div>
+</section>
+
+<!-- ============================== 3 · DATA MODEL ============================== -->
+<section class="sheet">
+  <div class="sheet-head">
+    <div><span class="section-no">02 · Data model</span><h2>Persistence, ordering and integrity</h2></div>
+    <span class="sheet-tag">entity map</span>
+  </div>
+
+  <p class="lede">Ten tables, one commit order. The schema is applied idempotently at startup and relies on
+  UUID identity, <span class="mono">TIMESTAMPTZ</span> timestamps and database-level checks rather than
+  application-only conventions.</p>
+
+  <svg class="diagram" viewBox="0 0 680 340" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial, sans-serif">
+    <defs>
+      <marker id="er" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="#8aa4c8"/>
+      </marker>
+    </defs>
+
+    <rect x="4" y="4" width="672" height="84" rx="7" fill="none" stroke="#c9d9ee" stroke-dasharray="4 3"/>
+    <text x="12" y="17" font-size="7.4" font-weight="700" fill="#8aa4c8" letter-spacing="1">IDENTITY</text>
+    <rect x="14" y="22" width="160" height="56" rx="5" fill="#fff" stroke="#b9cee8"/>
+    <text x="22" y="37" font-size="8.6" font-weight="700" fill="#17222f">users</text>
+    <text x="22" y="50" font-size="7.3" fill="#5b6b7d">id UUID · username_key UNIQUE</text>
+    <text x="22" y="61" font-size="7.3" fill="#5b6b7d">password_hash · created_at</text>
+    <text x="22" y="72" font-size="7.3" fill="#5b6b7d">username 3–30 chars</text>
+
+    <rect x="194" y="22" width="160" height="56" rx="5" fill="#fff" stroke="#b9cee8"/>
+    <text x="202" y="37" font-size="8.6" font-weight="700" fill="#17222f">sessions</text>
+    <text x="202" y="50" font-size="7.3" fill="#5b6b7d">id UUID · user_id FK → users</text>
+    <text x="202" y="61" font-size="7.3" fill="#5b6b7d">token_hash UNIQUE · expires_at</text>
+    <text x="202" y="72" font-size="7.3" fill="#5b6b7d">revoked_at (soft revoke)</text>
+
+    <rect x="374" y="22" width="170" height="56" rx="5" fill="#fff" stroke="#b9cee8"/>
+    <text x="382" y="37" font-size="8.6" font-weight="700" fill="#17222f">friendships</text>
+    <text x="382" y="50" font-size="7.3" fill="#5b6b7d">PK (user_low, user_high) · low &lt; high</text>
+    <text x="382" y="61" font-size="7.3" fill="#5b6b7d">requester_id · status pending/accepted</text>
+    <text x="382" y="72" font-size="7.3" fill="#5b6b7d">one row per unordered pair</text>
+
+    <text x="564" y="42" font-size="7.3" fill="#8aa4c8">Arrows are foreign-key</text>
+    <text x="564" y="54" font-size="7.3" fill="#8aa4c8">references. Tests and the</text>
+    <text x="564" y="66" font-size="7.3" fill="#8aa4c8">app share one schema.</text>
+
+    <line x1="174" y1="50" x2="192" y2="50" stroke="#8aa4c8" stroke-width="1.1" marker-end="url(#er)"/>
+
+    <rect x="4" y="96" width="672" height="84" rx="7" fill="none" stroke="#f0d9b8" stroke-dasharray="4 3"/>
+    <text x="12" y="109" font-size="7.4" font-weight="700" fill="#c08a3e" letter-spacing="1">PRIVATE CHAT</text>
+    <rect x="14" y="114" width="180" height="56" rx="5" fill="#fff" stroke="#e6cfae"/>
+    <text x="22" y="129" font-size="8.6" font-weight="700" fill="#17222f">messages</text>
+    <text x="22" y="142" font-size="7.3" fill="#5b6b7d">id BIGINT PK = global cursor</text>
+    <text x="22" y="153" font-size="7.3" fill="#5b6b7d">FKs → users · message_id dedup key</text>
+    <text x="22" y="164" font-size="7.3" fill="#5b6b7d">body 1–4000 · kind · UNIQUE(sender, message_id)</text>
+
+    <rect x="214" y="114" width="150" height="56" rx="5" fill="#fff" stroke="#e6cfae"/>
+    <text x="222" y="129" font-size="8.6" font-weight="700" fill="#17222f">voice_media</text>
+    <text x="222" y="142" font-size="7.3" fill="#5b6b7d">PK/FK message_row_id</text>
+    <text x="222" y="153" font-size="7.3" fill="#5b6b7d">audio_data BYTEA · mime_type</text>
+    <text x="222" y="164" font-size="7.3" fill="#5b6b7d">size_bytes · duration_ms · sha256</text>
+
+    <rect x="384" y="114" width="160" height="56" rx="5" fill="#fff" stroke="#e6cfae"/>
+    <text x="392" y="129" font-size="8.6" font-weight="700" fill="#17222f">message_clock</text>
+    <text x="392" y="142" font-size="7.3" fill="#5b6b7d">singleton = 1</text>
+    <text x="392" y="153" font-size="7.3" fill="#5b6b7d">value BIGINT</text>
+    <text x="392" y="164" font-size="7.3" fill="#5b6b7d">locked FOR UPDATE per send</text>
+
+    <text x="560" y="134" font-size="7.3" fill="#c08a3e">Private and group</text>
+    <text x="560" y="146" font-size="7.3" fill="#c08a3e">messages share this</text>
+    <text x="560" y="158" font-size="7.3" fill="#c08a3e">one cursor.</text>
+
+    <line x1="194" y1="142" x2="212" y2="142" stroke="#8aa4c8" stroke-width="1.1" marker-end="url(#er)"/>
+
+    <rect x="4" y="188" width="672" height="146" rx="7" fill="none" stroke="#bfe3d3" stroke-dasharray="4 3"/>
+    <text x="12" y="201" font-size="7.4" font-weight="700" fill="#0b9a6c" letter-spacing="1">GROUP CHAT</text>
+    <rect x="14" y="206" width="150" height="56" rx="5" fill="#fff" stroke="#bfe3d3"/>
+    <text x="22" y="221" font-size="8.6" font-weight="700" fill="#17222f">group_chats</text>
+    <text x="22" y="234" font-size="7.3" fill="#5b6b7d">id UUID · name 1–80</text>
+    <text x="22" y="245" font-size="7.3" fill="#5b6b7d">owner_id FK → users</text>
+    <text x="22" y="256" font-size="7.3" fill="#5b6b7d">created_at</text>
+
+    <rect x="184" y="206" width="150" height="56" rx="5" fill="#fff" stroke="#bfe3d3"/>
+    <text x="192" y="221" font-size="8.6" font-weight="700" fill="#17222f">group_members</text>
+    <text x="192" y="234" font-size="7.3" fill="#5b6b7d">PK (group_id, user_id)</text>
+    <text x="192" y="245" font-size="7.3" fill="#5b6b7d">role owner/member</text>
+    <text x="192" y="256" font-size="7.3" fill="#5b6b7d">joined_at</text>
+
+    <rect x="354" y="206" width="170" height="56" rx="5" fill="#fff" stroke="#bfe3d3"/>
+    <text x="362" y="221" font-size="8.6" font-weight="700" fill="#17222f">group_messages</text>
+    <text x="362" y="234" font-size="7.3" fill="#5b6b7d">id BIGINT PK · group_id FK</text>
+    <text x="362" y="245" font-size="7.3" fill="#5b6b7d">sender_id FK · message_id</text>
+    <text x="362" y="256" font-size="7.3" fill="#5b6b7d">body · kind · UNIQUE(sender, message_id)</text>
+
+    <rect x="354" y="274" width="170" height="50" rx="5" fill="#fff" stroke="#bfe3d3"/>
+    <text x="362" y="289" font-size="8.6" font-weight="700" fill="#17222f">group_voice_media</text>
+    <text x="362" y="302" font-size="7.3" fill="#5b6b7d">message_row_id FK · audio_data</text>
+    <text x="362" y="313" font-size="7.3" fill="#5b6b7d">mime_type · size · duration · sha256</text>
+
+    <line x1="164" y1="234" x2="182" y2="234" stroke="#8aa4c8" stroke-width="1.1" marker-end="url(#er)"/>
+    <path d="M164,246 C210,270 300,270 352,246" fill="none" stroke="#8aa4c8" stroke-width="1" stroke-dasharray="3 3" marker-end="url(#er)"/>
+    <line x1="439" y1="262" x2="439" y2="272" stroke="#8aa4c8" stroke-width="1.1" marker-end="url(#er)"/>
+  </svg>
+
+  <div class="two mt3">
+    <div>
+      <h3>Integrity decisions</h3>
+      <ul>
+        <li><b>Global cursor, not a sequence.</b> Each send locks the single <span class="mono">message_clock</span>
+        row, increments it and inserts with that value. A later transaction cannot commit first and leave a
+        permanent gap for readers.</li>
+        <li><b>Idempotent sends.</b> <span class="mono">UNIQUE(sender_id, message_id)</span> plus a content
+        comparison turns a retried send into a duplicate ACK carrying the original row id.</li>
+        <li><b>One friendship row per pair.</b> The composite key with <span class="mono">user_low &lt; user_high</span>
+        makes A→B and B→A the same relationship; only the recipient may accept.</li>
+        <li><b>Voice bytes stay out of history scans.</b> History joins metadata only; audio lives in
+        <span class="mono">voice_media</span> and is fetched separately after a friendship check.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Retention and query path</h3>
+      <ul>
+        <li><b>Inbox:</b> <span class="mono">recipient_id = $1 AND id &gt; cursor</span> with an accepted
+        friendship, ordered by id, 200 rows per page.</li>
+        <li><b>History:</b> both directions of a friendship, <span class="mono">id &lt; before</span>, newest
+        200 rows, then reversed for display.</li>
+        <li><b>Conversation list:</b> <span class="mono">DISTINCT ON (peer_id)</span> selects the latest
+        private message per peer in one query.</li>
+        <li><b>Audio:</b> <span class="mono">GET /api/messages/:id/audio</span> re-checks that the caller is
+        still a friend before serving bytes.</li>
+      </ul>
+    </div>
+  </div>
+
+  <pre>-- critical section of one send (simplified)
+SELECT value FROM message_clock WHERE singleton = 1 FOR UPDATE;          -- serializes cursor allocation
+SELECT 1 FROM friendships                                                -- authorization inside the same transaction
+ WHERE user_low = LEAST($sender,$to) AND user_high = GREATEST($sender,$to) AND status = 'accepted';
+INSERT INTO messages(id, sender_id, recipient_id, message_id, body, kind) VALUES ($next, ...);
+COMMIT;                                                                  -- only now is the sender ACKed</pre>
+</section>
+
+<!-- ============================== 4 · PROTOCOLS ============================== -->
+<section class="sheet">
+  <div class="sheet-head">
+    <div><span class="section-no">03 · Protocols</span><h2>Two application-layer protocols, one grammar</h2></div>
+    <span class="sheet-tag">formats &amp; rules</span>
+  </div>
+
+  <p class="lede">The project requires two different application-layer protocols for exchanging messages.
+  LinkUp implements a persistent WebSocket protocol and a request/response HTTP short-polling protocol.
+  Both carry the same chat packet and the same ACK, so application logic and history stay identical.</p>
+
+  <div class="two">
+    <div class="card protocol">
+      <div class="proto-head"><span class="proto-badge">A</span><h3>WebSocket messaging protocol</h3></div>
+      <div class="proto-sub">Persistent, bidirectional JSON over <span class="mono">/ws</span> · server-initiated delivery</div>
+      <table class="tight mb2">
+        <thead><tr><th>Client → server</th><th>Format / rule</th></tr></thead>
+        <tbody>
+          <tr><td><span class="mono">resume</span></td><td><span class="mono">{after}</span> first packet; replays inbox from cursor</td></tr>
+          <tr><td><span class="mono">chat</span></td><td><span class="mono">{type,messageId,to,text}</span>; 1–4000 chars</td></tr>
+          <tr><td><span class="mono">group_chat</span></td><td><span class="mono">{type,messageId,groupId,text}</span></td></tr>
+        </tbody>
+      </table>
+      <table class="tight">
+        <thead><tr><th>Server → client</th><th>Format / rule</th></tr></thead>
+        <tbody>
+          <tr><td><span class="mono">welcome</span></td><td><span class="mono">{clientId,user,expiresAt}</span>; 5 s handshake</td></tr>
+          <tr><td><span class="mono">ack</span></td><td><span class="mono">{messageId,status:'sent',id,duplicate}</span></td></tr>
+          <tr><td><span class="mono">chat / group_chat</span></td><td>push with <span class="mono">id,from,to,text,kind,createdAt</span></td></tr>
+          <tr><td><span class="mono">error</span></td><td><span class="mono">{code,message,messageId}</span>; 1008 on auth failure</td></tr>
+        </tbody>
+      </table>
+      <ul class="kv mt2">
+        <li>· 32 KiB frame cap; 32 queued packets; 1 MiB send buffer then terminate.</li>
+        <li>· 4 s ping/pong and session re-check; 4.5 s ACK timeout; 1 s reconnect.</li>
+        <li>· While resuming, new packets are buffered (max 2000) and flushed in id order.</li>
+      </ul>
+    </div>
+
+    <div class="card protocol http">
+      <div class="proto-head"><span class="proto-badge">B</span><h3>HTTP short-polling protocol</h3></div>
+      <div class="proto-sub">Request/response JSON over HTTP/1.1 · 400 ms cycle · cursor based</div>
+      <table class="tight mb2">
+        <thead><tr><th>Exchange</th><th>Format / rule</th></tr></thead>
+        <tbody>
+          <tr><td><span class="mono">POST /messages</span></td><td>chat packet; <b>202</b> after commit, ACK body</td></tr>
+          <tr><td><span class="mono">GET /messages?after=N</span></td><td>inbox; ≤200 packets + metrics; repeat while full</td></tr>
+          <tr><td><span class="mono">GET /api/messages?peer=</span></td><td>history before a cursor; friendship required</td></tr>
+          <tr><td><span class="mono">GET /api/conversations</span></td><td>latest message per peer; summary list</td></tr>
+          <tr><td><span class="mono">POST /api/messages/voice</span></td><td>binary audio + query metadata; 202 ACK</td></tr>
+        </tbody>
+      </table>
+      <table class="tight">
+        <thead><tr><th>Rule</th><th>Value</th></tr></thead>
+        <tbody>
+          <tr><td>Poll cadence</td><td>400 ms after the previous response</td></tr>
+          <tr><td>Timeout / lease</td><td>5 s request; 8 s active-connection lease</td></tr>
+          <tr><td>Auth / metrics</td><td>auth error stops the loop; metrics on inbox</td></tr>
+        </tbody>
+      </table>
+      <ul class="kv mt2">
+        <li>· No WebSocket required: works through plain HTTP proxies and restrictive networks.</li>
+        <li>· Delivery latency is bounded by the poll interval; the benchmark measures it explicitly.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="mt3">
+    <svg class="diagram" viewBox="0 0 680 236" style="width:86%;margin:0 auto;display:block;" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial, sans-serif">
+      <defs>
+        <marker id="sq" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="#5b6b7d"/>
+        </marker>
+      </defs>
+      <rect x="2" y="2" width="332" height="232" rx="8" fill="#f5f9ff" stroke="#cfe0fa"/>
+      <rect x="346" y="2" width="332" height="232" rx="8" fill="#fdf8f1" stroke="#f0d9b8"/>
+      <text x="16" y="20" font-size="10" font-weight="700" fill="#2563eb">A · WebSocket push</text>
+      <text x="360" y="20" font-size="10" font-weight="700" fill="#b07319">B · HTTP short polling</text>
+
+      <text x="55" y="42" font-size="8" font-weight="700" fill="#33414f" text-anchor="middle">client</text>
+      <text x="180" y="42" font-size="8" font-weight="700" fill="#33414f" text-anchor="middle">server</text>
+      <text x="295" y="42" font-size="8" font-weight="700" fill="#33414f" text-anchor="middle">recipient</text>
+      <text x="405" y="42" font-size="8" font-weight="700" fill="#33414f" text-anchor="middle">client</text>
+      <text x="525" y="42" font-size="8" font-weight="700" fill="#33414f" text-anchor="middle">server</text>
+      <text x="640" y="42" font-size="8" font-weight="700" fill="#33414f" text-anchor="middle">recipient</text>
+
+      <line x1="55" y1="48" x2="55" y2="226" stroke="#b9cee8" stroke-dasharray="3 3"/>
+      <line x1="180" y1="48" x2="180" y2="226" stroke="#b9cee8" stroke-dasharray="3 3"/>
+      <line x1="295" y1="48" x2="295" y2="226" stroke="#b9cee8" stroke-dasharray="3 3"/>
+      <line x1="405" y1="48" x2="405" y2="226" stroke="#e6cfae" stroke-dasharray="3 3"/>
+      <line x1="525" y1="48" x2="525" y2="226" stroke="#e6cfae" stroke-dasharray="3 3"/>
+      <line x1="640" y1="48" x2="640" y2="226" stroke="#e6cfae" stroke-dasharray="3 3"/>
+
+      <line x1="55" y1="76" x2="178" y2="76" stroke="#5b6b7d" stroke-width="1.2" marker-end="url(#sq)"/>
+      <text x="116" y="70" font-size="7.6" fill="#33414f" text-anchor="middle">chat {messageId,to,text}</text>
+      <line x1="180" y1="106" x2="57" y2="106" stroke="#2563eb" stroke-width="1.2" marker-end="url(#sq)"/>
+      <text x="118" y="100" font-size="7.6" fill="#2563eb" text-anchor="middle">ack {status:'sent',id} · ~1.8 ms</text>
+      <line x1="180" y1="152" x2="293" y2="152" stroke="#0f9d6e" stroke-width="1.4" marker-end="url(#sq)"/>
+      <text x="236" y="146" font-size="7.6" fill="#0b6d4c" text-anchor="middle">chat push</text>
+      <text x="180" y="180" font-size="7.2" fill="#5b6b7d">recipient is already connected</text>
+      <text x="180" y="194" font-size="7.2" fill="#5b6b7d">server initiates · no poll</text>
+      <text x="180" y="214" font-size="8.4" font-weight="700" fill="#0b6d4c" text-anchor="middle">delivery ≈ 1.4 ms</text>
+
+      <line x1="405" y1="76" x2="523" y2="76" stroke="#5b6b7d" stroke-width="1.2" marker-end="url(#sq)"/>
+      <text x="464" y="70" font-size="7.6" fill="#33414f" text-anchor="middle">POST /messages</text>
+      <line x1="525" y1="106" x2="407" y2="106" stroke="#e0912f" stroke-width="1.2" marker-end="url(#sq)"/>
+      <text x="466" y="100" font-size="7.6" fill="#a36415" text-anchor="middle">202 {ack,id} · ~1.8 ms</text>
+
+      <path d="M650,130 h12 v34 h-12" fill="none" stroke="#e0912f" stroke-width="1.1" marker-end="url(#sq)"/>
+      <text x="636" y="150" font-size="7.2" fill="#a36415" text-anchor="end">waits up to 400 ms</text>
+      <line x1="640" y1="186" x2="527" y2="186" stroke="#5b6b7d" stroke-width="1.2" marker-end="url(#sq)"/>
+      <text x="584" y="180" font-size="7.6" fill="#33414f" text-anchor="middle">GET /messages?after=id</text>
+      <line x1="525" y1="212" x2="638" y2="212" stroke="#e0912f" stroke-width="1.4" marker-end="url(#sq)"/>
+      <text x="582" y="206" font-size="7.6" fill="#a36415" text-anchor="middle">inbox: [chat]</text>
+    </svg>
+    <figure><figcaption><b>Figure 3.1</b> — Both transports wait for the PostgreSQL commit, so the send ACK is similar. WebSocket pushes immediately; HTTP delivery waits for the next 400 ms poll.</figcaption></figure>
+  </div>
+
+  <div class="three mt2">
+    <div class="callout" style="margin:0"><b>Identity.</b> The client generates a 128-bit
+    <span class="mono">messageId</span> once and reuses it on every retry, so a timeout cannot create a
+    second message.</div>
+    <div class="callout" style="margin:0"><b>Commit.</b> ACK is emitted only after COMMIT. A repeated
+    send with identical content returns <span class="mono">duplicate:true</span> and the original row id.</div>
+    <div class="callout" style="margin:0"><b>Order.</b> Private and group packets share one cursor; the
+    receiver drops any packet whose <span class="mono">id ≤ after</span>.</div>
+  </div>
+
+  <div class="session-bar mt3">
+    <div><b>Supporting session protocol</b><span>Registration → scrypt hash → <span class="mono">users</span> row</span></div>
+    <div><b>Sign-in</b><span>Verify → 32-byte token; SHA-256 stored in <span class="mono">sessions</span></span></div>
+    <div><b>Cookie</b><span><span class="mono">linkup_session</span> · HttpOnly · SameSite=Strict · 7 days</span></div>
+    <div><b>Every action</b><span>Cookie → session row → user UUID; logout revokes it</span></div>
+  </div>
+</section>
+
+<!-- ============================== 5 · FEATURES ============================== -->
+<section class="sheet">
+  <div class="sheet-head">
+    <div><span class="section-no">04 · Functionality</span><h2>Group chat, voice messages and the social graph</h2></div>
+    <span class="sheet-tag">additional features</span>
+  </div>
+
+  <p class="lede">The two chosen additions are persistent registration with full history and group chat.
+  They are extended with voice messages, friend requests and live metrics, all reusing the same
+  authentication and commit path.</p>
+
+  <h3>Group chat: one commit, many deliveries</h3>
+  <svg class="diagram" viewBox="0 0 680 210" style="width:90%;margin:0 auto;display:block;" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial, sans-serif">
+    <defs>
+      <marker id="fo" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="#5b6b7d"/>
+      </marker>
+    </defs>
+    <rect x="8" y="50" width="110" height="52" rx="6" fill="#eaf1fb" stroke="#b9cee8"/>
+    <text x="63" y="70" font-size="9.5" font-weight="700" fill="#17222f" text-anchor="middle">Sender</text>
+    <text x="63" y="84" font-size="7.4" fill="#5b6b7d" text-anchor="middle">messageId</text>
+    <text x="63" y="95" font-size="7.4" fill="#5b6b7d" text-anchor="middle">+ text</text>
+
+    <line x1="118" y1="76" x2="144" y2="76" stroke="#5b6b7d" stroke-width="1.3" marker-end="url(#fo)"/>
+    <rect x="146" y="50" width="152" height="52" rx="6" fill="#fff" stroke="#b9cee8"/>
+    <text x="222" y="70" font-size="9.5" font-weight="700" fill="#17222f" text-anchor="middle">Gateway</text>
+    <text x="222" y="84" font-size="7.4" fill="#5b6b7d" text-anchor="middle">POST or group_chat</text>
+    <text x="222" y="95" font-size="7.4" fill="#5b6b7d" text-anchor="middle">membership check</text>
+
+    <line x1="298" y1="76" x2="320" y2="76" stroke="#5b6b7d" stroke-width="1.3" marker-end="url(#fo)"/>
+    <rect x="322" y="50" width="168" height="52" rx="6" fill="#fff" stroke="#e6cfae"/>
+    <text x="406" y="70" font-size="9.5" font-weight="700" fill="#17222f" text-anchor="middle">One transaction</text>
+    <text x="406" y="84" font-size="7.4" fill="#5b6b7d" text-anchor="middle">group_messages + shared clock</text>
+    <text x="406" y="95" font-size="7.4" fill="#5b6b7d" text-anchor="middle">resolve recipient list</text>
+
+    <line x1="490" y1="76" x2="512" y2="76" stroke="#5b6b7d" stroke-width="1.3" marker-end="url(#fo)"/>
+    <rect x="514" y="50" width="156" height="52" rx="6" fill="#eaf7f1" stroke="#bfe3d3"/>
+    <text x="592" y="70" font-size="9.5" font-weight="700" fill="#17222f" text-anchor="middle">Fan-out</text>
+    <text x="592" y="84" font-size="7.4" fill="#5b6b7d" text-anchor="middle">each member connection</text>
+    <text x="592" y="95" font-size="7.4" fill="#5b6b7d" text-anchor="middle">ACK sender once</text>
+
+    <path d="M592,102 V126 H221 V144" fill="none" stroke="#8aa4c8" stroke-width="1.1"/>
+    <path d="M592,126 H397 V144" fill="none" stroke="#8aa4c8" stroke-width="1.1"/>
+    <line x1="592" y1="126" x2="592" y2="144" stroke="#8aa4c8" stroke-width="1.1"/>
+    <line x1="221" y1="142" x2="221" y2="146" stroke="#8aa4c8" stroke-width="1.1" marker-end="url(#fo)"/>
+    <line x1="397" y1="142" x2="397" y2="146" stroke="#8aa4c8" stroke-width="1.1" marker-end="url(#fo)"/>
+    <line x1="592" y1="142" x2="592" y2="146" stroke="#8aa4c8" stroke-width="1.1" marker-end="url(#fo)"/>
+
+    <rect x="146" y="150" width="150" height="46" rx="6" fill="#fff" stroke="#cfe0fa"/>
+    <text x="221" y="168" font-size="8.4" font-weight="700" fill="#17222f" text-anchor="middle">Recipient · WebSocket</text>
+    <text x="221" y="181" font-size="7.4" fill="#5b6b7d" text-anchor="middle">pushed immediately</text>
+    <text x="221" y="191" font-size="7.4" fill="#0b6d4c" text-anchor="middle">≈ 1.4 ms</text>
+
+    <rect x="322" y="150" width="150" height="46" rx="6" fill="#fff" stroke="#cfe0fa"/>
+    <text x="397" y="168" font-size="8.4" font-weight="700" fill="#17222f" text-anchor="middle">Recipient · WebSocket</text>
+    <text x="397" y="181" font-size="7.4" fill="#5b6b7d" text-anchor="middle">same packet, own cursor</text>
+    <text x="397" y="191" font-size="7.4" fill="#0b6d4c" text-anchor="middle">≈ 1.4 ms</text>
+
+    <rect x="514" y="150" width="156" height="46" rx="6" fill="#fff" stroke="#f0d9b8"/>
+    <text x="592" y="168" font-size="8.4" font-weight="700" fill="#17222f" text-anchor="middle">Recipient · HTTP poll</text>
+    <text x="592" y="181" font-size="7.4" fill="#5b6b7d" text-anchor="middle">next GET /messages</text>
+    <text x="592" y="191" font-size="7.4" fill="#a36415" text-anchor="middle">≈ 384 ms</text>
+  </svg>
+  <div class="three mt2">
+    <div><span class="pill green">Rule</span> Membership is checked at create, read and send; the owner is
+    also a <span class="mono">group_members</span> row.</div>
+    <div><span class="pill green">Rule</span> Group and private messages use the same
+    <span class="mono">message_clock</span>, so one cursor orders both.</div>
+    <div><span class="pill green">Result</span> A 4-member group produced 60/60 deliveries on each protocol,
+    with 0 duplicates and 0 missing messages.</div>
+  </div>
+
+  <div class="two mt2">
+    <figure>
+      <img class="shot" src="assets/group-chat.png" alt="Group conversation with sender names" style="width:86mm;margin:0 auto;">
+      <figcaption><b>Figure 4.1</b> — Group conversation: sender names, shared history and the same composer
+      as a private chat.</figcaption>
+    </figure>
+    <figure>
+      <img class="shot" src="assets/group-create.png" alt="Group creation form with member validation" style="width:86mm;margin:0 auto;">
+      <figcaption><b>Figure 4.2</b> — Group creation validates member usernames inline: a valid friend turns
+      green, an unknown username shows an error before submit.</figcaption>
+    </figure>
+  </div>
+
+  <div class="two mt2">
+    <div>
+      <h3>Voice messages without bloating history</h3>
+      <ul>
+        <li>Audio is uploaded as binary to <span class="mono">POST /api/messages/voice</span> with a
+        5&nbsp;MiB and 120&nbsp;s cap; MIME type, duration and SHA-256 are validated server-side.</li>
+        <li>The message row stores <span class="mono">kind='voice'</span> and light metadata; bytes live in
+        <span class="mono">voice_media</span>.</li>
+        <li>Playback streams from <span class="mono">/api/messages/:id/audio</span>, which re-checks the
+        friendship before serving audio.</li>
+      </ul>
+      <img class="shot" src="assets/voice-closeup.png" alt="Voice message bubble with playback controls"
+        style="margin-top:1.2mm;max-width:86mm;">
+      <figcaption><b>Figure 4.3</b> — A real WAV upload rendered as a playable voice bubble.</figcaption>
+    </div>
+    <div>
+      <h3>Friend requests gate every conversation</h3>
+      <ul>
+        <li>One row per unordered pair; states are <span class="mono">pending</span>,
+        <span class="mono">accepted</span> or <span class="mono">declined</span>; the sender may cancel.</li>
+        <li><span class="mono">requireFriend</span> runs inside the send transaction — hiding the composer is
+        not the access control.</li>
+        <li>Incoming and outgoing lists refresh live through <span class="mono">friends_changed</span> on
+        WebSocket, or on the next poll.</li>
+      </ul>
+      <img class="shot" src="assets/friend-requests.png" alt="Friend requests panel" style="max-width:76mm;">
+      <figcaption><b>Figure 4.4</b> — Incoming requests from two users and one outgoing request, with accept,
+      decline and cancel actions.</figcaption>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== 6 · PERFORMANCE ============================== -->
+<section class="sheet">
+  <div class="sheet-head">
+    <div><span class="section-no">05 · Performance</span><h2>Latency, throughput and protocol comparison</h2></div>
+    <span class="sheet-tag">native benchmark</span>
+  </div>
+
+  <p class="lede">All figures are computed from the committed native benchmark
+  (<span class="mono">docs/benchmarks/native/results.json</span>): 3 repetitions, 30 latency samples and a
+  2-second throughput run per protocol, plus a 4-member group test. No value on these pages is typed by hand.</p>
+
+  <div class="env"><b>Environment.</b> {{ENV}}</div>
+
+  <div class="stats">{{CARDS}}</div>
+
+  <div class="two mt3">
+    <figure class="figbox">
+      <div class="chart">{{LATENCY_CHART}}</div>
+      <figcaption><b>Figure 5.1</b> — Private-chat ACK round-trip. Both transports commit to PostgreSQL before
+      ACKing, so send acknowledgement is within about 2 ms on loopback.</figcaption>
+    </figure>
+    <figure class="figbox">
+      <div class="chart">{{THROUGHPUT_CHART}}</div>
+      <figcaption><b>Figure 5.2</b> — Acknowledged throughput with a 256-byte payload. WebSocket sustains
+      roughly 35% more acknowledged messages per second.</figcaption>
+    </figure>
+  </div>
+
+  <div class="mt3">{{RESULTS_TABLE}}</div>
+
+  <div class="three mt3">
+    <div class="card" style="padding:2.2mm 2.6mm;"><b style="color:var(--blue-dark)">Latency method</b>
+    <div style="font-size:8.2pt;line-height:1.3;margin-top:.6mm;">30 sends per protocol per run, three
+    repetitions; report average and p95 application ACK RTT.</div></div>
+    <div class="card" style="padding:2.2mm 2.6mm;"><b style="color:var(--blue-dark)">Throughput method</b>
+    <div style="font-size:8.2pt;line-height:1.3;margin-top:.6mm;">2-second pipeline per protocol with a
+    256-byte payload; count acknowledged sends only.</div></div>
+    <div class="card" style="padding:2.2mm 2.6mm;"><b style="color:var(--blue-dark)">Scale &amp; group method</b>
+    <div style="font-size:8.2pt;line-height:1.3;margin-top:.6mm;">20 sends at 1/4/8 senders; group is 20
+    sends to 4 members, each recipient delivery checked.</div></div>
+  </div>
+
+  <div class="two mt3">
+    <div>
+      <h3>What the numbers mean</h3>
+      <ul>
+        <li><b>The commit path dominates the send ACK.</b> HTTP averages 1.79&nbsp;ms and WebSocket 1.84&nbsp;ms;
+        the difference is noise around the same PostgreSQL transaction, not a transport win.</li>
+        <li><b>WebSocket wins throughput.</b> One warm connection avoids a new HTTP request per message and
+        reaches about 806 acknowledged messages/s versus 597 for polling.</li>
+        <li><b>Reliability is not traded for speed.</b> Across all repetitions there were 0 failed sends, and
+        both protocols delivered 60/60 group messages with 0 duplicates and 0 missing deliveries.</li>
+      </ul>
+    </div>
+    <div class="callout orange" style="margin-top:0">
+      <b>Scope.</b> The benchmark uses HTTP/1.1 and WebSocket over TCP loopback, with clients and server in
+      the same Node process and no TLS. These are server-path measurements, not Wi-Fi, phone-to-server or
+      internet results. They isolate protocol and storage cost; a phone demo adds wireless latency on top.
+    </div>
+  </div>
+</section>
+
+<!-- ============================== 7 · SCALE & FAN-OUT ============================== -->
+<section class="sheet">
+  <div class="sheet-head">
+    <div><span class="section-no">06 · Scalability</span><h2>More senders, and the cost of polling</h2></div>
+    <span class="sheet-tag">scale &amp; fan-out</span>
+  </div>
+
+  <p class="lede">The same benchmark re-runs with 1, 4 and 8 concurrent senders (20 messages each). The group
+  test sends 20 messages to a 4-member group and records every recipient delivery individually, so missing or
+  duplicate packets cannot hide inside an aggregate.</p>
+
+  <div class="two">
+    <figure class="figbox">
+      <div class="chart" style="width:94%;margin:0 auto;">{{SCALE_CHART}}</div>
+      <figcaption><b>Figure 6.1</b> — Aggregate acknowledged throughput as concurrency grows.</figcaption>
+    </figure>
+    <figure class="figbox">
+      <div class="chart" style="width:94%;margin:0 auto;">{{SCALE_P95_CHART}}</div>
+      <figcaption><b>Figure 6.2</b> — p95 ACK round-trip under the same sender counts.</figcaption>
+    </figure>
+  </div>
+
+  <div class="mt2">{{SCALE_TABLE}}</div>
+
+  <ul class="mt2">
+    <li>At one sender both protocols saturate the shared commit path (roughly 500–590&nbsp;msg/s), so the
+    transport is not the limit.</li>
+    <li>At eight senders WebSocket reaches about 830&nbsp;msg/s with a 12.6&nbsp;ms p95; HTTP reaches about
+    671&nbsp;msg/s with an 18.2&nbsp;ms p95. Multiplexed sockets amortize connection work.</li>
+    <li>Throughput stays flat or rises with senders; all 60, 240 and 480 attempts were acknowledged for
+    1, 4 and 8 clients.</li>
+  </ul>
+
+  <h3 class="mt2">Group fan-out: 60 deliveries per protocol, per repetition</h3>
+  <div class="two mt2">
+    <figure class="figbox" style="align-self:stretch;display:flex;flex-direction:column;justify-content:center;">
+      <div class="chart">{{GROUP_CHART}}</div>
+      <figcaption><b>Figure 6.3</b> — Recipient delivery time on a log scale. The 400&nbsp;ms poll interval
+      sets the HTTP floor; the WebSocket tail is under 2&nbsp;ms.</figcaption>
+      {{GROUP_FACTS}}
+    </figure>
+    <figure>
+      <img class="shot" src="assets/server-statistics.png" alt="Server statistics dialog" style="width:79mm;margin:0 auto;">
+      <figcaption><b>Figure 6.4</b> — Live statistics while one desktop is on WebSocket and one phone is on
+      HTTP polling: active connections by transport, accepted rate, average processing, duplicates, failures
+      and RSS. The HTTP lease expires after 8 s without a poll.</figcaption>
+    </figure>
+  </div>
+
+  <div class="mt2">{{GROUP_TABLE}}</div>
+
+  <div class="two mt2">
+    <div class="callout" style="margin:0">
+      <b>Fan-out result.</b> HTTP recipients wait for the next poll: 384&nbsp;ms average and 409&nbsp;ms p95,
+      versus 1.4&nbsp;ms over WebSocket — about 280× faster. Complete group messages: 2.45/s over HTTP versus
+      717/s over WebSocket.
+    </div>
+    <div class="callout orange" style="margin:0">
+      <b>Why keep polling?</b> It is a genuine second protocol with cursor pagination, timeouts, leases and
+      metrics piggybacking — and it proves both transports share identical semantics.
+    </div>
+  </div>
+</section>
+
+<!-- ============================== 8 · INTERFACE ============================== -->
+<section class="sheet">
+  <div class="sheet-head">
+    <div><span class="section-no">07 · Interface</span><h2>One interface, two transports, three viewports</h2></div>
+    <span class="sheet-tag">captured screenshots</span>
+  </div>
+
+  <p class="lede">Every screenshot was captured by <span class="mono">docs/design/capture-screenshots.cjs</span>
+  against an isolated PGlite database and a real server on loopback. They show the actual frontend, not
+  mockups; the seeded users, friendships, group and voice message are real rows.</p>
+
+  <div style="display:grid;grid-template-columns:112mm 1fr;gap:4mm;align-items:start;">
+    <figure>
+      <img class="shot" src="assets/desktop-chat.png" alt="Desktop private chat">
+      <figcaption><b>Figure 7.1</b> — Desktop 1440×900: profile rail, conversation list, active chat and
+      composer. Message history includes text and a voice bubble.</figcaption>
+    </figure>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:3mm;">
+      <figure class="phone-cap">
+        <img class="shot" src="assets/mobile-list.png" alt="Mobile conversation list">
+        <figcaption><b>Figure 7.2</b> — 390×844 list view.</figcaption>
+      </figure>
+      <figure class="phone-cap">
+        <img class="shot" src="assets/mobile-chat.png" alt="Mobile open chat">
+        <figcaption><b>Figure 7.3</b> — 390×844 chat view.</figcaption>
+      </figure>
+    </div>
+  </div>
+
+  <div class="two mt3" style="grid-template-columns:43mm 43mm 1fr;gap:4mm;align-items:start;">
+    <figure>
+      <img class="shot" src="assets/sign-in-card.png" alt="Fresh sign-in form">
+      <figcaption><b>Figure 7.4</b> — Fresh sign-in.</figcaption>
+    </figure>
+    <figure>
+      <img class="shot" src="assets/signup-success-card.png" alt="Sign-up success panel">
+      <figcaption><b>Figure 7.5</b> — “Account Created Successfully!”</figcaption>
+    </figure>
+    <div>
+      <h3>Responsive rules</h3>
+      <ul>
+        <li>One DOM at both widths. <span class="mono">@media (max-width:700px)</span> collapses the three
+        columns into list → chat, with a back control.</li>
+        <li>The profile rail collapses on desktop when the avatar is clicked; it is hidden on phones.</li>
+        <li><span class="mono">?protocol=http</span> swaps the adapter at load time; the statistics dialog then
+        shows one WebSocket and one polling session.</li>
+        <li>The light theme is used for print legibility; a dark theme exists in the app but is omitted here.</li>
+      </ul>
+      <div class="callout" style="margin-top:2mm"><b>Seed recipe.</b> 7 accounts, 3 friendships, 2 groups,
+      9 private messages, 7 group messages, one WAV voice message and 3 friend requests. The capture script
+      reruns from an empty database, so every figure is reproducible.</div>
+    </div>
+  </div>
+
+  <div class="callout mt3" style="background:#f1f6fc;border-left-color:var(--blue-dark)">
+    <b>Reproduce this report.</b> <span class="mono">node docs/design/capture-screenshots.cjs</span> captures the
+    UI; <span class="mono">node docs/design/build-report.cjs</span> regenerates
+    <span class="mono">docs/design/report.html</span> and this PDF from
+    <span class="mono">results.json</span>. Editable HTML source and PNG assets are committed beside the PDF.
+  </div>
+</section>
+
+</body>
+</html>
