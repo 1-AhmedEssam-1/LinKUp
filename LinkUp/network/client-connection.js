@@ -87,7 +87,7 @@ export function connectToServer(callbacks = {}) {
   }, 2000);
   connect().catch(error => state.notify('onError', error));
   return {
-    connect, send,
+    connect, send, sendGroupRaw: send,
     isConnected: () => connected,
     onMessage: state.onMessage,
     sendChat: (to, text, messageId) => state.sendChat(send, to, text, messageId),

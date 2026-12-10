@@ -4,7 +4,9 @@
   "private": true,
   "type": "commonjs",
   "scripts": {
-    "test": "node --experimental-vm-modules --test tests/backend.test.js tests/network.test.js tests/network-browser.test.js tests/migration.test.js tests/frontend.test.js tests/friends.test.js tests/groups.test.js tests/metrics.test.js",
+    "test": "node --experimental-vm-modules --test tests/backend.test.js tests/network.test.js tests/network-browser.test.js tests/migration.test.js tests/frontend.test.js tests/friends.test.js tests/groups.test.js tests/metrics.test.js tests/reliability.test.js",
+    "benchmark": "node --experimental-vm-modules reliability/run-benchmark.cjs",
+    "benchmark:smoke": "node --experimental-vm-modules reliability/run-benchmark.cjs --quick",
     "start": "node network/server.js",
     "test:network": "node --test tests/network.test.js",
     "test:backend": "node --test tests/backend.test.js",

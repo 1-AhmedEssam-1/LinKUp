@@ -56,7 +56,7 @@ export function connectThroughHttp(callbacks = {}) {
   }
   connect().catch(() => {});
   return {
-    connect, send, isConnected: () => connected, onMessage: state.onMessage,
+    connect, send, sendGroupRaw: sendGroup, isConnected: () => connected, onMessage: state.onMessage,
     sendChat: (to, text, messageId) => state.sendChat(send, to, text, messageId),
     sendGroup: (groupId, text, messageId) => state.sendGroup(sendGroup, groupId, text, messageId),
     disconnect() {
