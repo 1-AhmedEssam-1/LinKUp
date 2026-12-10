@@ -1,0 +1,521 @@
+{
+  "startedAt": "2026-12-10T15:39:54.401Z",
+  "environment": {
+    "node": "v26.13.1",
+    "platform": "win32",
+    "arch": "x64",
+    "cpu": "Intel(R) Core(TM) i7-14700HX",
+    "logicalCpus": 28,
+    "database": "Isolated native PostgreSQL cluster; real pg TCP pool (max 10); temporary data removed after run",
+    "network": "HTTP/1.1 and WebSocket over TCP loopback; clients and server in the same Node process; no TLS",
+    "postgresVersion": "PostgreSQL 19.0 on x86_64-windows, compiled by msvc-19.44.35230, 64-bit"
+  },
+  "config": {
+    "repetitions": 3,
+    "samples": 30,
+    "durationMs": 2000,
+    "clientCounts": [
+      1,
+      4,
+      8
+    ],
+    "samplesPerClient": 20,
+    "groupSamples": 20,
+    "groupMembers": 4,
+    "payloadBytes": 256,
+    "pollIntervalMs": 400
+  },
+  "repetitions": [
+    {
+      "repetition": 1,
+      "protocolOrder": [
+        "http",
+        "websocket"
+      ],
+      "private": {
+        "http": {
+          "latency": {
+            "samples": 30,
+            "succeeded": 30,
+            "failed": 0,
+            "averageMs": 2.167256666666708,
+            "minMs": 1.6747999999997774,
+            "maxMs": 2.8494000000000597,
+            "p95Ms": 2.5664000000006126
+          },
+          "throughput": {
+            "elapsedMs": 2000.7685000000001,
+            "attempted": 1196,
+            "acknowledged": 1196,
+            "failed": 0,
+            "bytes": 449696,
+            "messagesPerSecond": 597.7703067596276,
+            "bytesPerSecond": 224761.63534161996
+          }
+        },
+        "websocket": {
+          "latency": {
+            "samples": 30,
+            "succeeded": 30,
+            "failed": 0,
+            "averageMs": 1.5727666666669393,
+            "minMs": 1.1545999999980268,
+            "maxMs": 2.0856999999996333,
+            "p95Ms": 2.0847000000030675
+          },
+          "throughput": {
+            "elapsedMs": 2000.0211999999992,
+            "attempted": 1577,
+            "acknowledged": 1577,
+            "failed": 0,
+            "bytes": 592952,
+            "messagesPerSecond": 788.4916419885952,
+            "bytesPerSecond": 296472.8573877118
+          }
+        }
+      },
+      "scalability": {
+        "http": [
+          {
+            "clients": 1,
+            "attempted": 20,
+            "acknowledged": 20,
+            "failed": 0,
+            "averageMs": 1.7900800000004893,
+            "p95Ms": 2.7719000000015512,
+            "messagesPerSecond": 552.9214989701779
+          },
+          {
+            "clients": 4,
+            "attempted": 80,
+            "acknowledged": 80,
+            "failed": 0,
+            "averageMs": 4.877390000000014,
+            "p95Ms": 5.624399999998786,
+            "messagesPerSecond": 802.7099487870967
+          },
+          {
+            "clients": 8,
+            "attempted": 160,
+            "acknowledged": 160,
+            "failed": 0,
+            "averageMs": 12.234049374999984,
+            "p95Ms": 22.374499999999898,
+            "messagesPerSecond": 621.619941567726
+          }
+        ],
+        "websocket": [
+          {
+            "clients": 1,
+            "attempted": 20,
+            "acknowledged": 20,
+            "failed": 0,
+            "averageMs": 2.8569400000000313,
+            "p95Ms": 4.675900000002002,
+            "messagesPerSecond": 349.19858923769186
+          },
+          {
+            "clients": 4,
+            "attempted": 80,
+            "acknowledged": 80,
+            "failed": 0,
+            "averageMs": 4.391953750000039,
+            "p95Ms": 5.4130999999979394,
+            "messagesPerSecond": 892.443789985686
+          },
+          {
+            "clients": 8,
+            "attempted": 160,
+            "acknowledged": 160,
+            "failed": 0,
+            "averageMs": 9.286156874999824,
+            "p95Ms": 11.811499999999796,
+            "messagesPerSecond": 840.8903978199937
+          }
+        ]
+      },
+      "group": {
+        "http": {
+          "samples": 20,
+          "members": 4,
+          "expectedDeliveries": 60,
+          "receivedDeliveries": 60,
+          "missingDeliveries": 0,
+          "duplicateDeliveries": 0,
+          "failedMessages": 0,
+          "ack": {
+            "samples": 20,
+            "averageMs": 3.682375000000229,
+            "p95Ms": 4.840299999999843
+          },
+          "recipientDelivery": {
+            "samples": 60,
+            "averageMs": 390.91173333333353,
+            "p95Ms": 408.9913000000015
+          },
+          "allRecipients": {
+            "samples": 20,
+            "averageMs": 406.1415000000002,
+            "p95Ms": 409.03650000000016
+          },
+          "elapsedMs": 8123.258599999999,
+          "completeMessagesPerSecond": 2.4620661467062
+        },
+        "websocket": {
+          "samples": 20,
+          "members": 4,
+          "expectedDeliveries": 60,
+          "receivedDeliveries": 60,
+          "missingDeliveries": 0,
+          "duplicateDeliveries": 0,
+          "failedMessages": 0,
+          "ack": {
+            "samples": 20,
+            "averageMs": 1.4076549999997952,
+            "p95Ms": 2.1653999999980442
+          },
+          "recipientDelivery": {
+            "samples": 60,
+            "averageMs": 1.386663333333187,
+            "p95Ms": 2.148300000000745
+          },
+          "allRecipients": {
+            "samples": 20,
+            "averageMs": 1.3920749999997497,
+            "p95Ms": 2.148300000000745
+          },
+          "elapsedMs": 28.256100000002334,
+          "completeMessagesPerSecond": 707.8117645392799
+        }
+      }
+    },
+    {
+      "repetition": 2,
+      "protocolOrder": [
+        "websocket",
+        "http"
+      ],
+      "private": {
+        "websocket": {
+          "latency": {
+            "samples": 30,
+            "succeeded": 30,
+            "failed": 0,
+            "averageMs": 2.2238000000001192,
+            "minMs": 1.1448999999993248,
+            "maxMs": 6.722200000000157,
+            "p95Ms": 5.205900000000838
+          },
+          "throughput": {
+            "elapsedMs": 2000.047599999998,
+            "attempted": 1629,
+            "acknowledged": 1629,
+            "failed": 0,
+            "bytes": 612504,
+            "messagesPerSecond": 814.4806153613551,
+            "bytesPerSecond": 306244.7113758696
+          }
+        },
+        "http": {
+          "latency": {
+            "samples": 30,
+            "succeeded": 30,
+            "failed": 0,
+            "averageMs": 1.5200366666665408,
+            "minMs": 1.2871000000013737,
+            "maxMs": 1.8513000000020838,
+            "p95Ms": 1.8022999999993772
+          },
+          "throughput": {
+            "elapsedMs": 2001.2762999999977,
+            "attempted": 1342,
+            "acknowledged": 1342,
+            "failed": 0,
+            "bytes": 504592,
+            "messagesPerSecond": 670.5720744307029,
+            "bytesPerSecond": 252135.09998594425
+          }
+        }
+      },
+      "scalability": {
+        "websocket": [
+          {
+            "clients": 1,
+            "attempted": 20,
+            "acknowledged": 20,
+            "failed": 0,
+            "averageMs": 1.9994999999998981,
+            "p95Ms": 3.532999999999447,
+            "messagesPerSecond": 498.63125719896397
+          },
+          {
+            "clients": 4,
+            "attempted": 80,
+            "acknowledged": 80,
+            "failed": 0,
+            "averageMs": 5.288166249999994,
+            "p95Ms": 12.344699999997829,
+            "messagesPerSecond": 743.8414576317156
+          },
+          {
+            "clients": 8,
+            "attempted": 160,
+            "acknowledged": 160,
+            "failed": 0,
+            "averageMs": 8.726538125000001,
+            "p95Ms": 9.988799999999173,
+            "messagesPerSecond": 893.622606417884
+          }
+        ],
+        "http": [
+          {
+            "clients": 1,
+            "attempted": 20,
+            "acknowledged": 20,
+            "failed": 0,
+            "averageMs": 1.4358249999999315,
+            "p95Ms": 2.265800000001036,
+            "messagesPerSecond": 693.6592606980103
+          },
+          {
+            "clients": 4,
+            "attempted": 80,
+            "acknowledged": 80,
+            "failed": 0,
+            "averageMs": 4.6731337499998515,
+            "p95Ms": 4.983100000001286,
+            "messagesPerSecond": 834.2553593085452
+          },
+          {
+            "clients": 8,
+            "attempted": 160,
+            "acknowledged": 160,
+            "failed": 0,
+            "averageMs": 11.126246250000008,
+            "p95Ms": 17.171300000001793,
+            "messagesPerSecond": 704.8504725802219
+          }
+        ]
+      },
+      "group": {
+        "websocket": {
+          "samples": 20,
+          "members": 4,
+          "expectedDeliveries": 60,
+          "receivedDeliveries": 60,
+          "missingDeliveries": 0,
+          "duplicateDeliveries": 0,
+          "failedMessages": 0,
+          "ack": {
+            "samples": 20,
+            "averageMs": 1.3782499999992068,
+            "p95Ms": 1.6867999999994936
+          },
+          "recipientDelivery": {
+            "samples": 60,
+            "averageMs": 1.3606533333329935,
+            "p95Ms": 1.6722000000008848
+          },
+          "allRecipients": {
+            "samples": 20,
+            "averageMs": 1.3655249999999797,
+            "p95Ms": 1.6722000000008848
+          },
+          "elapsedMs": 27.659099999997125,
+          "completeMessagesPerSecond": 723.0893268400664
+        },
+        "http": {
+          "samples": 20,
+          "members": 4,
+          "expectedDeliveries": 60,
+          "receivedDeliveries": 60,
+          "missingDeliveries": 0,
+          "duplicateDeliveries": 0,
+          "failedMessages": 0,
+          "ack": {
+            "samples": 20,
+            "averageMs": 5.238715000000047,
+            "p95Ms": 8.277999999998428
+          },
+          "recipientDelivery": {
+            "samples": 60,
+            "averageMs": 386.3277816666665,
+            "p95Ms": 416.5236999999979
+          },
+          "allRecipients": {
+            "samples": 20,
+            "averageMs": 409.9060149999999,
+            "p95Ms": 419.8777000000009
+          },
+          "elapsedMs": 8198.546100000003,
+          "completeMessagesPerSecond": 2.4394569178552272
+        }
+      }
+    },
+    {
+      "repetition": 3,
+      "protocolOrder": [
+        "http",
+        "websocket"
+      ],
+      "private": {
+        "http": {
+          "latency": {
+            "samples": 30,
+            "succeeded": 30,
+            "failed": 0,
+            "averageMs": 1.674906666666599,
+            "minMs": 1.3493999999991502,
+            "maxMs": 2.4067999999970198,
+            "p95Ms": 2.0446000000010827
+          },
+          "throughput": {
+            "elapsedMs": 2001.4284000000043,
+            "attempted": 1043,
+            "acknowledged": 1043,
+            "failed": 0,
+            "bytes": 392168,
+            "messagesPerSecond": 521.1278105177271,
+            "bytesPerSecond": 195944.0567546654
+          }
+        },
+        "websocket": {
+          "latency": {
+            "samples": 30,
+            "succeeded": 30,
+            "failed": 0,
+            "averageMs": 1.7168733333327206,
+            "minMs": 1.1450999999942724,
+            "maxMs": 3.5800000000017462,
+            "p95Ms": 3.562999999994645
+          },
+          "throughput": {
+            "elapsedMs": 2000.6566999999995,
+            "attempted": 1628,
+            "acknowledged": 1628,
+            "failed": 0,
+            "bytes": 612128,
+            "messagesPerSecond": 813.7328108315636,
+            "bytesPerSecond": 305963.5368726679
+          }
+        }
+      },
+      "scalability": {
+        "http": [
+          {
+            "clients": 1,
+            "attempted": 20,
+            "acknowledged": 20,
+            "failed": 0,
+            "averageMs": 1.936770000000979,
+            "p95Ms": 2.9271999999982654,
+            "messagesPerSecond": 514.2154871420092
+          },
+          {
+            "clients": 4,
+            "attempted": 80,
+            "acknowledged": 80,
+            "failed": 0,
+            "averageMs": 6.747341249999954,
+            "p95Ms": 11.733700000004319,
+            "messagesPerSecond": 577.656534089659
+          },
+          {
+            "clients": 8,
+            "attempted": 160,
+            "acknowledged": 160,
+            "failed": 0,
+            "averageMs": 11.254515000000174,
+            "p95Ms": 14.9600999999966,
+            "messagesPerSecond": 687.7688477679587
+          }
+        ],
+        "websocket": [
+          {
+            "clients": 1,
+            "attempted": 20,
+            "acknowledged": 20,
+            "failed": 0,
+            "averageMs": 1.5566499999997176,
+            "p95Ms": 3.369700000002922,
+            "messagesPerSecond": 640.3319480818489
+          },
+          {
+            "clients": 4,
+            "attempted": 80,
+            "acknowledged": 80,
+            "failed": 0,
+            "averageMs": 4.902673749999758,
+            "p95Ms": 6.216899999999441,
+            "messagesPerSecond": 800.598847938275
+          },
+          {
+            "clients": 8,
+            "attempted": 160,
+            "acknowledged": 160,
+            "failed": 0,
+            "averageMs": 10.34042437500002,
+            "p95Ms": 16.014499999997497,
+            "messagesPerSecond": 756.7763409012545
+          }
+        ]
+      },
+      "group": {
+        "http": {
+          "samples": 20,
+          "members": 4,
+          "expectedDeliveries": 60,
+          "receivedDeliveries": 60,
+          "missingDeliveries": 0,
+          "duplicateDeliveries": 0,
+          "failedMessages": 0,
+          "ack": {
+            "samples": 20,
+            "averageMs": 4.37363000000114,
+            "p95Ms": 6.124500000005355
+          },
+          "recipientDelivery": {
+            "samples": 60,
+            "averageMs": 374.17269333333365,
+            "p95Ms": 416.831600000005
+          },
+          "allRecipients": {
+            "samples": 20,
+            "averageMs": 409.320505,
+            "p95Ms": 418.7160999999978
+          },
+          "elapsedMs": 8186.8361,
+          "completeMessagesPerSecond": 2.4429461828361263
+        },
+        "websocket": {
+          "samples": 20,
+          "members": 4,
+          "expectedDeliveries": 60,
+          "receivedDeliveries": 60,
+          "missingDeliveries": 0,
+          "duplicateDeliveries": 0,
+          "failedMessages": 0,
+          "ack": {
+            "samples": 20,
+            "averageMs": 1.3810350000010658,
+            "p95Ms": 1.7013999999981024
+          },
+          "recipientDelivery": {
+            "samples": 60,
+            "averageMs": 1.3597750000005666,
+            "p95Ms": 1.6895000000004075
+          },
+          "allRecipients": {
+            "samples": 20,
+            "averageMs": 1.3653900000008434,
+            "p95Ms": 1.6895000000004075
+          },
+          "elapsedMs": 27.72570000000269,
+          "completeMessagesPerSecond": 721.3523914634459
+        }
+      }
+    }
+  ],
+  "completedAt": "2026-12-10T15:40:44.148Z",
+  "totalFailures": 0
+}

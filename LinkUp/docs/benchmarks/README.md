@@ -14,20 +14,20 @@ Equivalent if npm is unavailable:
 node --experimental-vm-modules reliability/run-benchmark.cjs
 ```
 
-This uses PostgreSQL's PGlite WASM engine through the real `pg` interface, with a single database connection. Client HTTP/WebSocket traffic still crosses real loopback TCP sockets. Reports go to `docs/benchmarks/wasm/results.json` and `RESULTS.md`. These numbers must be labelled WASM results; they do not measure native PostgreSQL TCP/database concurrency.
+This uses PostgreSQL's PGlite WASM engine through the real `pg` interface, with a single database connection. Client HTTP/WebSocket traffic still crosses real loopback TCP sockets. Reports go to `docs/benchmarks/wasm/results.json` and `RESULTS.md`. These numbers must be labelled WASM results; they do not measure native PostgreSQL TCP/database concurrency. Under the full 1/4/8-client load the WASM path can time out, so the committed `docs/benchmarks/native/` run is the official full result and the WASM run is the portable wiring/smoke check.
 
 ## Native PostgreSQL run
 
-Pass the `bin` folder of an installed PostgreSQL distribution (containing `initdb` and `pg_ctl`). On the development laptop:
+Pass the `bin` folder of an installed PostgreSQL distribution (containing `initdb` and `pg_ctl`). On a standard PostgreSQL 19 installation:
 
 ```powershell
-node --experimental-vm-modules reliability/run-benchmark.cjs --pg-bin "E:\Depi Notes Data Engineering\DEPI project R5\ProJect\tmp\postgresql-server\pgsql\bin"
+node --experimental-vm-modules reliability/run-benchmark.cjs --pg-bin "C:\Program Files\PostgreSQL\19\bin"
 ```
 
-On a standard PostgreSQL 17 installation:
+The npm equivalent:
 
 ```powershell
-npm run benchmark -- --pg-bin "C:\Program Files\PostgreSQL\17\bin"
+npm run benchmark -- --pg-bin "C:\Program Files\PostgreSQL\19\bin"
 ```
 
 The runner initializes a **new temporary cluster** under ignored `.benchmark-runtime/`, starts it on an unused loopback port with a dedicated test superuser, and uses a real TCP `pg` pool (up to 10 connections). Local trust authentication applies only to this disposable cluster while it runs. It does not start, stop, reconfigure or read the existing LinkUp/Credit Lens cluster. Normal cleanup stops its own temporary instance and removes its generated data directory. An interrupted/killed process may require manual cleanup of that benchmark instance. Reports go to `docs/benchmarks/native/`.

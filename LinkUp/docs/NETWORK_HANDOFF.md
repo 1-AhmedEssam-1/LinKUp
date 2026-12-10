@@ -29,7 +29,7 @@ The runtime uses PostgreSQL for users, hashed expiring login sessions, messages,
 
 ## Run and verify
 
-Follow README.md to configure .env and start native, hosted or Docker PostgreSQL. PostgreSQL was not installed on the development machine; tests use the actual pg driver and an embedded PostgreSQL WASM engine, not a native server. Native service configuration/TCP/TLS and real phone reachability still need verification in the chosen environment.
+Follow README.md to configure .env and start native, hosted or Docker PostgreSQL. The automated tests do not require a native server: they use the actual pg driver and an embedded PostgreSQL WASM engine. A separate committed benchmark also includes a full native PostgreSQL 19 run. Production service configuration/TCP/TLS and public deployment still need verification in the chosen environment.
 
 The test suite covers signup hashing and duplicates, login success/failure, cookie flags, stored token hashing, logout isolation, session expiry, rate/body limits, same-origin checks, private two-way chat, group creation/validation, group WebSocket fan-out, group HTTP polling/history, group voice upload/playback authorization, simultaneous sends, exact special-character preservation, mixed transports, cursor replay, heartbeat/lease cleanup, persistence across database reopen, legacy migration, browser adapters/forms and startup port conflicts. These are behavioral checks, not measured Wi-Fi performance or rendered-layout review.
 
@@ -37,6 +37,6 @@ The test suite covers signup hashing and duplicates, login success/failure, cook
 
 - Group chat is implemented end to end (creation, list/detail, text, voice, history, membership checks and in-process fan-out), and the messenger now has group navigation, inline-validated creation, sender-labelled threads, member information, group voice and local archive.
 - The real messenger now uses authenticated profiles, accepted friends, conversation summaries, paginated history and live chat. Friend requests support send/accept/decline/cancel and are enforced by both transports, not just the UI. Message packets carry usernames so internal IDs do not become display names. Search, mobile navigation, theme, local unread/archive preferences, draft preservation and logout are connected. Live read receipts and cross-device archive/read synchronization are not implemented.
-- Existing Student 3 modules are preserved. retry.js is used; benchmarks must refer to actual HTTP short polling and report setup/samples/results/explanations.
-- Rehearse all phones, both protocols, airplane mode and server restart; complete the maximum-three-page report. The existing DesignReport.pdf placeholder has not been generated.
+- Existing Student 3 modules are preserved. retry.js is used; the benchmark refers to actual HTTP short polling and reports setup/samples/results/explanations, with the native run committed under `docs/benchmarks/native/`.
+- Complete the maximum-three-page design report, the final remaining deliverable. Phone flows, both protocols, offline recovery and messenger layouts are already verified.
 - PostgreSQL does not itself make this a public WhatsApp-scale service: add public hosting/HTTPS, operational migrations/backups and cross-process delivery before scaling beyond one Node server.

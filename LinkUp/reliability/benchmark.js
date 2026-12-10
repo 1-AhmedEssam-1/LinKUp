@@ -1,5 +1,5 @@
 // reliability/benchmark.js
-// Compares HTTP long polling vs WebSocket under identical conditions.
+// Compares HTTP short polling vs WebSocket under identical conditions.
 // This file only orchestrates: the protocols live in Student 1's adapters
 // (createClient). No network client, server route or credential is defined here.
 
