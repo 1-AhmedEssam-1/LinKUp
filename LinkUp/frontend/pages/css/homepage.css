@@ -246,6 +246,10 @@ body {
   display: block;
 }
 
+.auth-form[hidden] {
+  display: none !important;
+}
+
 .auth-form h1 {
   margin: 0 0 8px;
   color: #203044;
@@ -354,6 +358,35 @@ html[data-theme="dark"] .field-help {
 
 .primary-button:hover {
   filter: brightness(0.94);
+}
+
+.auth-success {
+  padding: 18px 0 6px;
+  text-align: center;
+}
+
+.auth-success[hidden] {
+  display: none !important;
+}
+
+.auth-success h1 {
+  margin: 0 0 10px;
+  color: #203044;
+  font-size: 20px;
+}
+
+.auth-success p {
+  margin: 0 0 18px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.auth-success-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
 }
 
 .primary-button:focus-visible,

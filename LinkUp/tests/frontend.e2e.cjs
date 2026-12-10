@@ -412,3 +412,21 @@ test('desktop dashboard expands, collapses the profile rail and scrolls the midd
     expect(errors).toEqual([]);
   } finally { await context.close(); }
 });
+
+test('signup replaces the card with a success state and login link', async ({ browser }) => {
+  const context = await browser.newContext();
+  try {
+    const page = await context.newPage();
+    await page.goto(app.base + '/signup');
+    await expect(page.locator('#registerForm')).toBeVisible();
+    await page.locator('#registerUsername').fill('SignupSuccess');
+    await page.locator('#registerPassword').fill(PASSWORD);
+    await page.getByRole('button', { name: 'Sign up', exact: true }).click();
+    await expect(page.locator('#registerSuccess')).toBeVisible();
+    await expect(page.locator('#registerSuccess h1')).toHaveText('Account Created Successfully!');
+    await expect(page.locator('#registerForm')).toBeHidden();
+    await page.getByRole('link', { name: 'Go to login', exact: true }).click();
+    await expect(page).toHaveURL(/homepage\.html\?tab=login/);
+    await expect(page.locator('#loginForm')).toBeVisible();
+  } finally { await context.close(); }
+});

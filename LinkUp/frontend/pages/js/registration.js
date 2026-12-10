@@ -35,6 +35,9 @@
         password.value = '';
         if (registering) {
           document.getElementById('loginUsername').value = result.user.username;
+          registerForm.hidden = true;
+          const success = document.getElementById('registerSuccess');
+          if (success) success.hidden = false;
           feedback.textContent = `Account created for ${result.user.username}. You can sign in now.`;
         } else {
           // The server set an HttpOnly cookie. No credential is stored in JS storage.

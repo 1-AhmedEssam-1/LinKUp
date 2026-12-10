@@ -71,7 +71,7 @@ test('signup and sign-in forms call real APIs, handle errors and redirect after 
   const source = await fs.readFile(path.join(__dirname, '../frontend/pages/js/registration.js'), 'utf8');
   const handlers = new Map(), elements = new Map(), redirects = [];
   let cookie;
-  for (const id of ['registerForm', 'loginForm', 'registerUsername', 'registerPassword', 'registerFeedback', 'loginUsername', 'loginPassword', 'loginFeedback']) {
+  for (const id of ['registerForm', 'loginForm', 'registerUsername', 'registerPassword', 'registerFeedback', 'registerSuccess', 'loginUsername', 'loginPassword', 'loginFeedback']) {
     elements.set(id, { value: '', textContent: '', addEventListener: (type, fn) => handlers.set(id + ':' + type, fn),
       querySelector: () => ({ disabled: false, textContent: 'Submit' }) });
   }
@@ -89,6 +89,8 @@ test('signup and sign-in forms call real APIs, handle errors and redirect after 
   const submit = handlers.get('registerForm:submit'); const event = { preventDefault() {} };
   const first = submit(event); await submit(event); await first;
   assert.match(elements.get('registerFeedback').textContent, /Account created/);
+  assert.equal(elements.get('registerForm').hidden, true);
+  assert.equal(elements.get('registerSuccess').hidden, false);
   assert.equal(elements.get('registerPassword').value, '');
   assert.equal(Number((await app.database.query('SELECT count(*) AS n FROM users')).rows[0].n), 1);
   elements.get('loginPassword').value = 'wrong'; await handlers.get('loginForm:submit')(event);
